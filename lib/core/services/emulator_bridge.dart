@@ -1,0 +1,345 @@
+import 'dart:ffi';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:ffi/ffi.dart';
+
+class EmulatorPerformanceStats {
+  const EmulatorPerformanceStats({
+    required this.initializationMicros,
+    required this.frameCount,
+    required this.runFrameTotalMicros,
+    required this.runFrameMaxMicros,
+    required this.conversionTotalMicros,
+    required this.conversionMaxMicros,
+  });
+
+  final int initializationMicros;
+  final int frameCount;
+  final int runFrameTotalMicros;
+  final int runFrameMaxMicros;
+  final int conversionTotalMicros;
+  final int conversionMaxMicros;
+}
+
+final class _NativePerformanceStats extends Struct {
+  @Uint64()
+  external int initializationMicros;
+
+  @Uint64()
+  external int frameCount;
+
+  @Uint64()
+  external int runFrameTotalMicros;
+
+  @Uint64()
+  external int runFrameMaxMicros;
+
+  @Uint64()
+  external int conversionTotalMicros;
+
+  @Uint64()
+  external int conversionMaxMicros;
+}
+
+typedef _NostixelVersionFunc = Int32 Function();
+typedef _NostixelVersion = int Function();
+
+typedef _NostixelCreateContextFunc = Pointer<Void> Function();
+typedef _NostixelCreateContext = Pointer<Void> Function();
+
+typedef _NostixelDestroyContextFunc = Void Function(Pointer<Void> context);
+typedef _NostixelDestroyContext = void Function(Pointer<Void> context);
+
+typedef _NostixelInitializeFunc =
+    Int32 Function(
+      Pointer<Void> context,
+      Pointer<Utf8> romPath,
+      Pointer<Utf8> savePath,
+    );
+typedef _NostixelInitialize =
+    int Function(
+      Pointer<Void> context,
+      Pointer<Utf8> romPath,
+      Pointer<Utf8> savePath,
+    );
+
+typedef _NostixelStepFunc = Int32 Function(Pointer<Void> context);
+typedef _NostixelStep = int Function(Pointer<Void> context);
+
+typedef _NostixelReadPerformanceStatsFunc =
+    Int32 Function(
+      Pointer<Void> context,
+      Pointer<_NativePerformanceStats> output,
+    );
+typedef _NostixelReadPerformanceStats =
+    int Function(
+      Pointer<Void> context,
+      Pointer<_NativePerformanceStats> output,
+    );
+
+typedef _NostixelSetPerformanceStatsEnabledNative =
+    Void Function(Pointer<Void> context, Int32 enabled);
+typedef _NostixelSetPerformanceStatsEnabled =
+    void Function(Pointer<Void> context, int enabled);
+
+typedef _NostixelSetKeysFunc =
+    Void Function(Pointer<Void> context, Uint32 keys);
+typedef _NostixelSetKeys = void Function(Pointer<Void> context, int keys);
+
+typedef _NostixelStateSizeFunc = Size Function(Pointer<Void> context);
+typedef _NostixelStateSize = int Function(Pointer<Void> context);
+
+typedef _NostixelSaveStateFunc =
+    Int32 Function(
+      Pointer<Void> context,
+      Pointer<Uint8> output,
+      Size outputSize,
+    );
+typedef _NostixelSaveState =
+    int Function(Pointer<Void> context, Pointer<Uint8> output, int outputSize);
+
+typedef _NostixelLoadStateFunc =
+    Int32 Function(
+      Pointer<Void> context,
+      Pointer<Uint8> stateData,
+      Size stateSize,
+    );
+typedef _NostixelLoadState =
+    int Function(
+      Pointer<Void> context,
+      Pointer<Uint8> stateData,
+      int stateSize,
+    );
+
+typedef _NostixelLastErrorFunc = Pointer<Utf8> Function(Pointer<Void> context);
+typedef _NostixelLastError = Pointer<Utf8> Function(Pointer<Void> context);
+
+typedef _NostixelFrameWidthFunc = Int32 Function(Pointer<Void> context);
+typedef _NostixelFrameWidth = int Function(Pointer<Void> context);
+
+typedef _NostixelFrameHeightFunc = Int32 Function(Pointer<Void> context);
+typedef _NostixelFrameHeight = int Function(Pointer<Void> context);
+
+typedef _NostixelFrameStrideFunc = Int32 Function(Pointer<Void> context);
+typedef _NostixelFrameStride = int Function(Pointer<Void> context);
+
+typedef _NostixelFrameDataFunc = Pointer<Uint8> Function(Pointer<Void> context);
+typedef _NostixelFrameData = Pointer<Uint8> Function(Pointer<Void> context);
+
+class EmulatorBridge {
+  EmulatorBridge._(
+    this._version,
+    this._createContext,
+    this._destroyContext,
+    this._initialize,
+    this._step,
+    this._readPerformanceStats,
+    this._setPerformanceStatsEnabled,
+    this._setKeys,
+    this._stateSize,
+    this._saveState,
+    this._loadState,
+    this._frameWidth,
+    this._frameHeight,
+    this._frameStride,
+    this._frameData,
+    this._lastError,
+  );
+
+  final _NostixelVersion _version;
+  final _NostixelCreateContext _createContext;
+  final _NostixelDestroyContext _destroyContext;
+  final _NostixelInitialize _initialize;
+  final _NostixelStep _step;
+  final _NostixelReadPerformanceStats _readPerformanceStats;
+  final _NostixelSetPerformanceStatsEnabled _setPerformanceStatsEnabled;
+  final _NostixelSetKeys _setKeys;
+  final _NostixelStateSize _stateSize;
+  final _NostixelSaveState _saveState;
+  final _NostixelLoadState _loadState;
+  final _NostixelFrameWidth _frameWidth;
+  final _NostixelFrameHeight _frameHeight;
+  final _NostixelFrameStride _frameStride;
+  final _NostixelFrameData _frameData;
+  final _NostixelLastError _lastError;
+
+  static final String _libraryName = Platform.isAndroid
+      ? 'libnostixel_ffi.so'
+      : Platform.isWindows
+      ? 'nostixel_ffi.dll'
+      : 'libnostixel_ffi.so';
+
+  static Future<EmulatorBridge> load() async {
+    final library = DynamicLibrary.open(_libraryName);
+    return EmulatorBridge._(
+      library.lookupFunction<_NostixelVersionFunc, _NostixelVersion>(
+        'nostixel_ffi_version',
+      ),
+      library
+          .lookupFunction<_NostixelCreateContextFunc, _NostixelCreateContext>(
+            'nostixel_create_context',
+          ),
+      library
+          .lookupFunction<_NostixelDestroyContextFunc, _NostixelDestroyContext>(
+            'nostixel_destroy_context',
+          ),
+      library.lookupFunction<_NostixelInitializeFunc, _NostixelInitialize>(
+        'nostixel_initialize',
+      ),
+      library.lookupFunction<_NostixelStepFunc, _NostixelStep>('nostixel_step'),
+      library.lookupFunction<
+        _NostixelReadPerformanceStatsFunc,
+        _NostixelReadPerformanceStats
+      >('nostixel_read_performance_stats'),
+      library.lookupFunction<
+        _NostixelSetPerformanceStatsEnabledNative,
+        _NostixelSetPerformanceStatsEnabled
+      >('nostixel_set_performance_stats_enabled'),
+      library.lookupFunction<_NostixelSetKeysFunc, _NostixelSetKeys>(
+        'nostixel_set_keys',
+      ),
+      library.lookupFunction<_NostixelStateSizeFunc, _NostixelStateSize>(
+        'nostixel_state_size',
+      ),
+      library.lookupFunction<_NostixelSaveStateFunc, _NostixelSaveState>(
+        'nostixel_save_state',
+      ),
+      library.lookupFunction<_NostixelLoadStateFunc, _NostixelLoadState>(
+        'nostixel_load_state',
+      ),
+      library.lookupFunction<_NostixelFrameWidthFunc, _NostixelFrameWidth>(
+        'nostixel_frame_width',
+      ),
+      library.lookupFunction<_NostixelFrameHeightFunc, _NostixelFrameHeight>(
+        'nostixel_frame_height',
+      ),
+      library.lookupFunction<_NostixelFrameStrideFunc, _NostixelFrameStride>(
+        'nostixel_frame_stride',
+      ),
+      library.lookupFunction<_NostixelFrameDataFunc, _NostixelFrameData>(
+        'nostixel_frame_data',
+      ),
+      library.lookupFunction<_NostixelLastErrorFunc, _NostixelLastError>(
+        'nostixel_last_error',
+      ),
+    );
+  }
+
+  Pointer<Void> createContext() => _createContext();
+
+  void destroyContext(Pointer<Void> context) => _destroyContext(context);
+
+  bool initialize(Pointer<Void> context, String romPath, String savePath) {
+    final nativeRomPath = romPath.toNativeUtf8();
+    final nativeSavePath = savePath.toNativeUtf8();
+    try {
+      return _initialize(context, nativeRomPath, nativeSavePath) == 0;
+    } finally {
+      malloc.free(nativeRomPath);
+      malloc.free(nativeSavePath);
+    }
+  }
+
+  bool step(Pointer<Void> context) => _step(context) == 0;
+
+  void setPerformanceStatsEnabled(Pointer<Void> context, bool enabled) =>
+      _setPerformanceStatsEnabled(context, enabled ? 1 : 0);
+
+  EmulatorPerformanceStats readPerformanceStats(Pointer<Void> context) {
+    final output = calloc<_NativePerformanceStats>();
+    if (output == nullptr) {
+      throw StateError('Unable to allocate native performance stats');
+    }
+
+    try {
+      if (_readPerformanceStats(context, output) != 0) {
+        throw StateError(
+          lastError(context) ?? 'Unable to read native performance stats',
+        );
+      }
+
+      return EmulatorPerformanceStats(
+        initializationMicros: output.ref.initializationMicros,
+        frameCount: output.ref.frameCount,
+        runFrameTotalMicros: output.ref.runFrameTotalMicros,
+        runFrameMaxMicros: output.ref.runFrameMaxMicros,
+        conversionTotalMicros: output.ref.conversionTotalMicros,
+        conversionMaxMicros: output.ref.conversionMaxMicros,
+      );
+    } finally {
+      calloc.free(output);
+    }
+  }
+
+  void setKeys(Pointer<Void> context, int keys) => _setKeys(context, keys);
+
+  Uint8List saveState(Pointer<Void> context) {
+    final size = _stateSize(context);
+    if (size <= 0) {
+      throw StateError(
+        lastError(context) ?? 'Unable to determine save state size',
+      );
+    }
+
+    final output = calloc<Uint8>(size);
+    if (output == nullptr) {
+      throw StateError('Unable to allocate save state buffer ($size bytes)');
+    }
+    try {
+      if (_saveState(context, output, size) != 0) {
+        throw StateError(lastError(context) ?? 'Unable to save emulator state');
+      }
+      return Uint8List.fromList(output.asTypedList(size));
+    } finally {
+      calloc.free(output);
+    }
+  }
+
+  bool loadState(Pointer<Void> context, Uint8List stateData) {
+    if (stateData.isEmpty) {
+      throw ArgumentError.value(stateData, 'stateData', 'must not be empty');
+    }
+
+    final input = calloc<Uint8>(stateData.length);
+    if (input == nullptr) {
+      throw StateError(
+        'Unable to allocate restore buffer (${stateData.length} bytes)',
+      );
+    }
+    try {
+      input.asTypedList(stateData.length).setAll(0, stateData);
+      return _loadState(context, input, stateData.length) == 0;
+    } finally {
+      calloc.free(input);
+    }
+  }
+
+  int frameWidth(Pointer<Void> context) => _frameWidth(context);
+
+  int frameHeight(Pointer<Void> context) => _frameHeight(context);
+
+  int frameStride(Pointer<Void> context) => _frameStride(context);
+
+  Uint8List frameBytes(Pointer<Void> context) {
+    final pointer = _frameData(context);
+    if (pointer == nullptr) {
+      return Uint8List(0);
+    }
+    final length = frameHeight(context) * frameStride(context);
+    if (length <= 0) {
+      return Uint8List(0);
+    }
+    return Uint8List.fromList(pointer.asTypedList(length));
+  }
+
+  String? lastError(Pointer<Void> context) {
+    final errorPointer = _lastError(context);
+    if (errorPointer == nullptr) {
+      return null;
+    }
+    return errorPointer.toDartString();
+  }
+
+  int get version => _version();
+}
