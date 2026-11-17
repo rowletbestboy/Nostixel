@@ -18,9 +18,24 @@ void main() {
     expect(output.sampleRate, 32768);
     expect(output.channels, 2);
     expect(output.samples, isNotEmpty);
+    expect(output.samples.length ~/ 2, 1638);
     expect(output.samples.length ~/ 2, lessThan(32768 ~/ 10));
     expect(output.samples[0], 5000);
     expect(output.samples[1], -5000);
+  });
+
+  test('supports changing GBA sample rates at a fixed output rate', () async {
+    final session = _FakeEmulatorSession()..audioFrameLimit = 8192;
+    final output = _FakePcmOutputAdapter();
+    final service = EmulatorAudioService(session: session, output: output);
+
+    await service.start(volumePercent: 100, muted: false);
+    session.sampleRate = 65536;
+    await output.requestFeed();
+
+    expect(output.sampleRate, 32768);
+    expect(output.samples.length ~/ 2, 1638);
+    expect(service.lastError, isNull);
   });
 
   test('mute, fast-forward, pause, and stop prevent audible feeds', () async {
@@ -115,6 +130,8 @@ class _FakePcmOutputAdapter implements PcmOutputAdapter {
 
 class _FakeEmulatorSession implements EmulatorSession {
   int audioReadCount = 0;
+  int sampleRate = 32768;
+  int audioFrameLimit = 1000;
 
   @override
   int get frameWidth => 1;
@@ -163,9 +180,9 @@ class _FakeEmulatorSession implements EmulatorSession {
   @override
   AudioSampleChunk readAudioSamples(int maxFrames) {
     audioReadCount++;
-    final frames = maxFrames.clamp(0, 1000);
+    final frames = maxFrames.clamp(0, audioFrameLimit);
     return AudioSampleChunk(
-      sampleRate: 32768,
+      sampleRate: sampleRate,
       channels: 2,
       samples: Int16List.fromList([
         for (var i = 0; i < frames; i++) ...[10000, -10000],

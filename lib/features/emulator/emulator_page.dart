@@ -344,6 +344,8 @@ class _EmulatorPageState extends ConsumerState<EmulatorPage>
         await _openSaveSlots(SaveSlotPickerMode.save);
       case PlayerMenuAction.load:
         await _openSaveSlots(SaveSlotPickerMode.load);
+      case PlayerMenuAction.addCheats:
+        await _openSettings(initialCategory: SettingsCategory.misc);
       case PlayerMenuAction.settings:
         await _openSettings();
       case PlayerMenuAction.toggleFastForward:
@@ -442,7 +444,9 @@ class _EmulatorPageState extends ConsumerState<EmulatorPage>
     }
   }
 
-  Future<void> _openSettings() async {
+  Future<void> _openSettings({
+    SettingsCategory initialCategory = SettingsCategory.video,
+  }) async {
     final settings = _settings;
     final identity = _romIdentity;
     if (settings == null || identity == null) return;
@@ -461,6 +465,7 @@ class _EmulatorPageState extends ConsumerState<EmulatorPage>
       romIdentity: identity,
       cheats: _cheats,
       onCheatsChanged: _updateCheats,
+      initialCategory: initialCategory,
     );
   }
 
@@ -780,7 +785,6 @@ class _EmulatorPageState extends ConsumerState<EmulatorPage>
       scale: settings.controlScale,
       opacity: settings.controlOpacity,
     );
-
     return PopScope<Object?>(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -800,6 +804,14 @@ class _EmulatorPageState extends ConsumerState<EmulatorPage>
             ),
             leftControls: leftControls,
             rightControls: rightControls,
+            centerControls: EmulatorControls(
+              pressedButtons: _pressedButtons,
+              onButtonChanged: _updateInputState,
+              overlay: true,
+              overlayGroup: EmulatorControlGroup.center,
+              scale: settings.controlScale,
+              opacity: settings.controlOpacity,
+            ),
             settings: settings,
             onMenu: _handleMenuAction,
             fastForwardEnabled: _fastForward,

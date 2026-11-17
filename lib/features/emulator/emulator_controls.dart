@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../core/models/emulator_input.dart';
 
-enum EmulatorControlGroup { all, left, right }
+enum EmulatorControlGroup { all, left, right, center }
 
 class EmulatorControls extends StatelessWidget {
   const EmulatorControls({
@@ -50,6 +50,7 @@ class EmulatorControls extends StatelessWidget {
                     button: EmulatorInputButton.l,
                     label: 'L',
                     icon: Icons.keyboard_double_arrow_left_rounded,
+                    showTextLabel: true,
                     pressed: pressedButtons.contains(EmulatorInputButton.l),
                     width: shoulderWidth,
                     height: 44 * scale,
@@ -82,46 +83,12 @@ class EmulatorControls extends StatelessWidget {
                     button: EmulatorInputButton.r,
                     label: 'R',
                     icon: Icons.keyboard_double_arrow_right_rounded,
+                    showTextLabel: true,
                     pressed: pressedButtons.contains(EmulatorInputButton.r),
                     width: shoulderWidth,
                     height: 44 * scale,
                     opacity: opacity,
                     onButtonChanged: onButtonChanged,
-                  ),
-                ),
-                Positioned(
-                  top: 4,
-                  left: 0,
-                  right: 0,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      _InputButton(
-                        button: EmulatorInputButton.select,
-                        label: 'SELECT',
-                        icon: Icons.remove_rounded,
-                        pressed: pressedButtons.contains(
-                          EmulatorInputButton.select,
-                        ),
-                        width: utilityWidth * 0.76,
-                        height: 40 * scale,
-                        opacity: opacity,
-                        onButtonChanged: onButtonChanged,
-                      ),
-                      SizedBox(width: 4 * scale),
-                      _InputButton(
-                        button: EmulatorInputButton.start,
-                        label: 'START',
-                        icon: Icons.play_arrow_rounded,
-                        pressed: pressedButtons.contains(
-                          EmulatorInputButton.start,
-                        ),
-                        width: utilityWidth * 0.76,
-                        height: 40 * scale,
-                        opacity: opacity,
-                        onButtonChanged: onButtonChanged,
-                      ),
-                    ],
                   ),
                 ),
                 Positioned(
@@ -133,6 +100,7 @@ class EmulatorControls extends StatelessWidget {
                         button: EmulatorInputButton.b,
                         label: 'B',
                         icon: Icons.circle_rounded,
+                        showTextLabel: true,
                         pressed: pressedButtons.contains(EmulatorInputButton.b),
                         width: faceButtonSize,
                         height: faceButtonSize,
@@ -140,11 +108,12 @@ class EmulatorControls extends StatelessWidget {
                         opacity: opacity,
                         onButtonChanged: onButtonChanged,
                       ),
-                      SizedBox(width: 4 * scale),
+                      SizedBox(width: 16 * scale),
                       _InputButton(
                         button: EmulatorInputButton.a,
                         label: 'A',
                         icon: Icons.circle_rounded,
+                        showTextLabel: true,
                         pressed: pressedButtons.contains(EmulatorInputButton.a),
                         width: faceButtonSize,
                         height: faceButtonSize,
@@ -159,6 +128,42 @@ class EmulatorControls extends StatelessWidget {
             );
           }
 
+          if (overlayGroup == EmulatorControlGroup.center) {
+            return Align(
+              alignment: Alignment.center,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _InputButton(
+                    button: EmulatorInputButton.select,
+                    label: 'SELECT',
+                    icon: Icons.remove_rounded,
+                    showTextLabel: true,
+                    pressed: pressedButtons.contains(
+                      EmulatorInputButton.select,
+                    ),
+                    width: utilityWidth,
+                    height: 40 * scale,
+                    opacity: opacity,
+                    onButtonChanged: onButtonChanged,
+                  ),
+                  SizedBox(width: 4 * scale),
+                  _InputButton(
+                    button: EmulatorInputButton.start,
+                    label: 'START',
+                    icon: Icons.play_arrow_rounded,
+                    showTextLabel: true,
+                    pressed: pressedButtons.contains(EmulatorInputButton.start),
+                    width: utilityWidth,
+                    height: 40 * scale,
+                    opacity: opacity,
+                    onButtonChanged: onButtonChanged,
+                  ),
+                ],
+              ),
+            );
+          }
+
           return Stack(
             fit: StackFit.expand,
             children: [
@@ -169,6 +174,7 @@ class EmulatorControls extends StatelessWidget {
                   button: EmulatorInputButton.l,
                   label: 'L',
                   icon: Icons.keyboard_double_arrow_left_rounded,
+                  showTextLabel: true,
                   pressed: pressedButtons.contains(EmulatorInputButton.l),
                   width: shoulderWidth,
                   height: 48,
@@ -183,6 +189,7 @@ class EmulatorControls extends StatelessWidget {
                   button: EmulatorInputButton.r,
                   label: 'R',
                   icon: Icons.keyboard_double_arrow_right_rounded,
+                  showTextLabel: true,
                   pressed: pressedButtons.contains(EmulatorInputButton.r),
                   width: shoulderWidth,
                   height: 48,
@@ -209,7 +216,7 @@ class EmulatorControls extends StatelessWidget {
                       opacity: opacity,
                       onButtonChanged: onButtonChanged,
                     ),
-                    const SizedBox(width: 8),
+                    SizedBox(width: 16 * scale),
                     _InputButton(
                       button: EmulatorInputButton.start,
                       label: 'START',
@@ -244,6 +251,7 @@ class EmulatorControls extends StatelessWidget {
                       button: EmulatorInputButton.b,
                       label: 'B',
                       icon: Icons.circle_rounded,
+                      showTextLabel: true,
                       pressed: pressedButtons.contains(EmulatorInputButton.b),
                       width: faceButtonSize,
                       height: faceButtonSize,
@@ -251,11 +259,12 @@ class EmulatorControls extends StatelessWidget {
                       opacity: opacity,
                       onButtonChanged: onButtonChanged,
                     ),
-                    const SizedBox(width: 8),
+                    SizedBox(width: 16 * scale),
                     _InputButton(
                       button: EmulatorInputButton.a,
                       label: 'A',
                       icon: Icons.circle_rounded,
+                      showTextLabel: true,
                       pressed: pressedButtons.contains(EmulatorInputButton.a),
                       width: faceButtonSize,
                       height: faceButtonSize,
@@ -280,6 +289,7 @@ class EmulatorControls extends StatelessWidget {
                   button: EmulatorInputButton.l,
                   label: 'L',
                   icon: Icons.keyboard_double_arrow_left_rounded,
+                  showTextLabel: true,
                   pressed: pressedButtons.contains(EmulatorInputButton.l),
                   width: 76 * scale,
                   height: 48 * scale,
@@ -290,6 +300,7 @@ class EmulatorControls extends StatelessWidget {
                   button: EmulatorInputButton.r,
                   label: 'R',
                   icon: Icons.keyboard_double_arrow_right_rounded,
+                  showTextLabel: true,
                   pressed: pressedButtons.contains(EmulatorInputButton.r),
                   width: 76 * scale,
                   height: 48 * scale,
@@ -330,6 +341,7 @@ class EmulatorControls extends StatelessWidget {
                   button: EmulatorInputButton.select,
                   label: 'SELECT',
                   icon: Icons.remove_rounded,
+                  showTextLabel: true,
                   pressed: pressedButtons.contains(EmulatorInputButton.select),
                   width: 82,
                   height: 48,
@@ -341,6 +353,7 @@ class EmulatorControls extends StatelessWidget {
                   button: EmulatorInputButton.start,
                   label: 'START',
                   icon: Icons.play_arrow_rounded,
+                  showTextLabel: true,
                   pressed: pressedButtons.contains(EmulatorInputButton.start),
                   width: 82,
                   height: 48,
@@ -361,6 +374,7 @@ class EmulatorControls extends StatelessWidget {
         button: EmulatorInputButton.a,
         label: 'A',
         icon: Icons.circle_rounded,
+        showTextLabel: true,
         pressed: pressedButtons.contains(EmulatorInputButton.a),
         width: faceButtonSize,
         height: faceButtonSize,
@@ -368,11 +382,12 @@ class EmulatorControls extends StatelessWidget {
         opacity: opacity,
         onButtonChanged: onButtonChanged,
       ),
-      const SizedBox(width: 8),
+      SizedBox(width: 16 * scale),
       _InputButton(
         button: EmulatorInputButton.b,
         label: 'B',
         icon: Icons.circle_rounded,
+        showTextLabel: true,
         pressed: pressedButtons.contains(EmulatorInputButton.b),
         width: faceButtonSize,
         height: faceButtonSize,
@@ -399,59 +414,36 @@ class _DirectionalPad extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: const Color(0xFF0B1020).withValues(alpha: 0.72),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.gray.withValues(alpha: 0.22)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(2),
-        child: Column(
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _direction(
+          EmulatorInputButton.up,
+          Icons.arrow_drop_up_rounded,
+          'D-pad up',
+        ),
+        Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             _direction(
-              EmulatorInputButton.up,
-              Icons.arrow_upward_rounded,
-              'D-pad up',
+              EmulatorInputButton.left,
+              Icons.arrow_left_rounded,
+              'D-pad left',
             ),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _direction(
-                  EmulatorInputButton.left,
-                  Icons.arrow_left_rounded,
-                  'D-pad left',
-                ),
-                SizedBox(
-                  width: buttonSize,
-                  height: buttonSize,
-                  child: Center(
-                    child: Container(
-                      width: 8,
-                      height: 8,
-                      decoration: const BoxDecoration(
-                        color: AppColors.gray,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ),
-                ),
-                _direction(
-                  EmulatorInputButton.right,
-                  Icons.arrow_right_rounded,
-                  'D-pad right',
-                ),
-              ],
-            ),
+            SizedBox(width: buttonSize, height: buttonSize),
             _direction(
-              EmulatorInputButton.down,
-              Icons.arrow_downward_rounded,
-              'D-pad down',
+              EmulatorInputButton.right,
+              Icons.arrow_right_rounded,
+              'D-pad right',
             ),
           ],
         ),
-      ),
+        _direction(
+          EmulatorInputButton.down,
+          Icons.arrow_drop_down_rounded,
+          'D-pad down',
+        ),
+      ],
     );
   }
 
@@ -460,9 +452,11 @@ class _DirectionalPad extends StatelessWidget {
       button: button,
       label: label,
       icon: icon,
+      iconSize: 34,
       pressed: pressedButtons.contains(button),
       width: buttonSize,
       height: buttonSize,
+      round: true,
       opacity: opacity,
       onButtonChanged: onButtonChanged,
     );
@@ -480,6 +474,8 @@ class _InputButton extends StatelessWidget {
     required this.opacity,
     required this.onButtonChanged,
     this.round = false,
+    this.showTextLabel = false,
+    this.iconSize,
   });
 
   final EmulatorInputButton button;
@@ -490,12 +486,45 @@ class _InputButton extends StatelessWidget {
   final double height;
   final double opacity;
   final bool round;
+  final bool showTextLabel;
+  final double? iconSize;
   final void Function(EmulatorInputButton button, bool pressed) onButtonChanged;
 
   @override
   Widget build(BuildContext context) {
     final color = pressed ? AppColors.teal : AppColors.violet;
 
+    final visual = SizedBox(
+      width: width,
+      height: height,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: pressed ? 0.28 : 0.12),
+          borderRadius: round
+              ? BorderRadius.circular(height / 2)
+              : BorderRadius.circular(14),
+          border: Border.all(
+            color: color.withValues(alpha: pressed ? 0.95 : 0.6),
+          ),
+        ),
+        child: Center(
+          child: showTextLabel
+              ? Text(
+                  label,
+                  style: TextStyle(
+                    color: pressed ? AppColors.white : color,
+                    fontSize: label.length > 3 ? 10 : 18,
+                    fontWeight: FontWeight.w800,
+                  ),
+                )
+              : Icon(
+                  icon,
+                  size: iconSize ?? (label.length > 1 ? 18 : 24),
+                  color: pressed ? AppColors.white : color,
+                ),
+        ),
+      ),
+    );
     return Opacity(
       opacity: opacity,
       child: Semantics(
@@ -513,37 +542,7 @@ class _InputButton extends StatelessWidget {
             onTapDown: (_) => onButtonChanged(button, true),
             onTapUp: (_) => onButtonChanged(button, false),
             onTapCancel: () => onButtonChanged(button, false),
-            child: SizedBox(
-              width: width,
-              height: height,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: pressed ? 0.28 : 0.12),
-                  borderRadius: round
-                      ? BorderRadius.circular(height / 2)
-                      : BorderRadius.circular(14),
-                  border: Border.all(
-                    color: color.withValues(alpha: pressed ? 0.95 : 0.6),
-                  ),
-                ),
-                child: Center(
-                  child: round
-                      ? Text(
-                          label,
-                          style: TextStyle(
-                            color: pressed ? AppColors.white : color,
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        )
-                      : Icon(
-                          icon,
-                          size: label.length > 1 ? 18 : 24,
-                          color: pressed ? AppColors.white : color,
-                        ),
-                ),
-              ),
-            ),
+            child: visual,
           ),
         ),
       ),

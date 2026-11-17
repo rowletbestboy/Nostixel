@@ -1,6 +1,14 @@
 import 'package:flutter/material.dart';
 
-enum PlayerMenuAction { save, load, settings, toggleFastForward, reset, close }
+enum PlayerMenuAction {
+  save,
+  load,
+  addCheats,
+  settings,
+  toggleFastForward,
+  reset,
+  close,
+}
 
 class PlayerMenu extends StatelessWidget {
   const PlayerMenu({
@@ -21,6 +29,7 @@ class PlayerMenu extends StatelessWidget {
       itemBuilder: (context) => [
         _item(PlayerMenuAction.save, Icons.save_rounded, 'Save'),
         _item(PlayerMenuAction.load, Icons.restore_rounded, 'Load'),
+        _item(PlayerMenuAction.addCheats, Icons.add_rounded, 'Add cheats'),
         _item(PlayerMenuAction.settings, Icons.settings_rounded, 'Settings'),
         PopupMenuItem(
           value: PlayerMenuAction.toggleFastForward,

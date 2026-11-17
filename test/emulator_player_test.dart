@@ -96,6 +96,7 @@ void main() {
     for (final action in [
       'Save',
       'Load',
+      'Add cheats',
       'Settings',
       'Fast forward',
       'Reset',
@@ -157,6 +158,24 @@ void main() {
     await tester.tap(find.byTooltip('Close settings'));
     await _pumpFrames(tester);
     expect(find.byType(EmulatorPage), findsOneWidget);
+  });
+
+  testWidgets('Add cheats opens the active game cheat settings', (
+    tester,
+  ) async {
+    final session = _FakeSession();
+    await _launchPlayer(
+      tester,
+      session,
+      _FakePlayerStorage(),
+      _FakePlayerSystemUi(),
+    );
+
+    await _openMenuAction(tester, 'Add cheats');
+
+    expect(find.text('Game cheats'), findsOneWidget);
+    expect(find.text('Add cheat'), findsOneWidget);
+    expect(find.text('Misc'), findsOneWidget);
   });
 
   testWidgets('saving selects a slot and writes it for the active game', (

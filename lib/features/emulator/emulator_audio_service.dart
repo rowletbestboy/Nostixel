@@ -71,10 +71,7 @@ class FlutterPcmOutputAdapter implements PcmOutputAdapter {
       throw StateError('PCM output has not been configured');
     }
 
-    await FlutterPcmSound.setup(
-      sampleRate: sampleRate,
-      channelCount: channels,
-    );
+    await FlutterPcmSound.setup(sampleRate: sampleRate, channelCount: channels);
     final threshold = sampleRate ~/ 40;
     await FlutterPcmSound.setFeedThreshold(threshold < 1 ? 1 : threshold);
     FlutterPcmSound.setFeedCallback((_) {
@@ -89,6 +86,8 @@ class FlutterPcmOutputAdapter implements PcmOutputAdapter {
 }
 
 class EmulatorAudioService {
+  static const _outputSampleRate = 32768;
+
   EmulatorAudioService({
     required this.session,
     required this.output,
@@ -116,7 +115,7 @@ class EmulatorAudioService {
     updateGain(volumePercent: volumePercent, muted: muted);
     try {
       final format = session.readAudioSamples(0);
-      _sampleRate = format.sampleRate;
+      _sampleRate = _outputSampleRate;
       _channels = format.channels;
       _running = true;
       _paused = false;
@@ -188,28 +187,40 @@ class EmulatorAudioService {
     if (!_running || _paused || _feeding) return;
     _feeding = true;
     try {
-      final framesAt50ms = _sampleRate ~/ 20;
+      final format = session.readAudioSamples(0);
+      if (format.channels != _channels) {
+        throw StateError(
+          'Emulator audio channel count changed while streaming',
+        );
+      }
+
+      final framesAt50ms = format.sampleRate ~/ 20;
       final maxFrames = framesAt50ms < 1
           ? 1
           : framesAt50ms > 8192
           ? 8192
           : framesAt50ms;
       final chunk = session.readAudioSamples(maxFrames);
-      if (chunk.sampleRate != _sampleRate || chunk.channels != _channels) {
-        throw StateError('Emulator audio format changed while streaming');
+      if (chunk.channels != _channels) {
+        throw StateError(
+          'Emulator audio channel count changed while streaming',
+        );
       }
       final maxSamples = maxFrames * _channels;
       if (chunk.samples.length > maxSamples) {
         throw StateError('Emulator returned more audio than requested');
       }
 
-      final samples = Int16List(maxSamples);
+      final resampled = _resample(chunk);
+      final minimumOutputSamples = (_outputSampleRate ~/ 20) * _channels;
+      final samples = Int16List(
+        resampled.length > minimumOutputSamples
+            ? resampled.length
+            : minimumOutputSamples,
+      )..setRange(0, resampled.length, resampled);
       final gain = _muted || _fastForward ? 0.0 : _volumePercent / 100;
-      for (var i = 0; i < chunk.samples.length; i++) {
-        samples[i] = (chunk.samples[i] * gain)
-            .round()
-            .clamp(-32768, 32767)
-            .toInt();
+      for (var i = 0; i < resampled.length; i++) {
+        samples[i] = (resampled[i] * gain).round().clamp(-32768, 32767).toInt();
       }
       if (!_running || _paused) return;
       await output.feed(samples);
@@ -220,6 +231,33 @@ class EmulatorAudioService {
     } finally {
       _feeding = false;
     }
+  }
+
+  Int16List _resample(AudioSampleChunk chunk) {
+    final sourceFrames = chunk.samples.length ~/ _channels;
+    if (sourceFrames == 0) return Int16List(0);
+
+    final outputFrames = (sourceFrames * _outputSampleRate / chunk.sampleRate)
+        .round();
+    final output = Int16List(outputFrames * _channels);
+    for (var frame = 0; frame < outputFrames; frame++) {
+      final sourcePosition = frame * chunk.sampleRate / _outputSampleRate;
+      final firstFrame = sourcePosition.floor();
+      final secondFrame = firstFrame + 1 < sourceFrames
+          ? firstFrame + 1
+          : firstFrame;
+      final fraction = sourcePosition - firstFrame;
+      for (var channel = 0; channel < _channels; channel++) {
+        final first = chunk.samples[firstFrame * _channels + channel];
+        final second = chunk.samples[secondFrame * _channels + channel];
+        output[frame * _channels +
+            channel] = (first + (second - first) * fraction)
+            .round()
+            .clamp(-32768, 32767)
+            .toInt();
+      }
+    }
+    return output;
   }
 
   void _captureError(Object error) {

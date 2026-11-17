@@ -12,6 +12,7 @@ Future<void> showPlayerSettingsSheet({
   required String romIdentity,
   required List<GameCheat> cheats,
   required Future<bool> Function(List<GameCheat> cheats) onCheatsChanged,
+  SettingsCategory initialCategory = SettingsCategory.video,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -23,6 +24,7 @@ Future<void> showPlayerSettingsSheet({
       romIdentity: romIdentity,
       cheats: cheats,
       onCheatsChanged: onCheatsChanged,
+      initialCategory: initialCategory,
     ),
   );
 }
@@ -222,6 +224,7 @@ class _PlayerSettingsSheet extends StatefulWidget {
     required this.romIdentity,
     required this.cheats,
     required this.onCheatsChanged,
+    required this.initialCategory,
   });
 
   final AppSettings settings;
@@ -230,13 +233,14 @@ class _PlayerSettingsSheet extends StatefulWidget {
   final String romIdentity;
   final List<GameCheat> cheats;
   final Future<bool> Function(List<GameCheat> cheats) onCheatsChanged;
+  final SettingsCategory initialCategory;
 
   @override
   State<_PlayerSettingsSheet> createState() => _PlayerSettingsSheetState();
 }
 
 class _PlayerSettingsSheetState extends State<_PlayerSettingsSheet> {
-  SettingsCategory _category = SettingsCategory.video;
+  late SettingsCategory _category = widget.initialCategory;
   late AppSettings _settings = widget.settings;
   late List<GameCheat> _cheats = List.of(widget.cheats);
 
