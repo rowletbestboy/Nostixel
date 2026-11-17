@@ -4,6 +4,8 @@ import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
 
+import '../models/game_cheat.dart';
+
 class EmulatorPerformanceStats {
   const EmulatorPerformanceStats({
     required this.initializationMicros,
@@ -112,6 +114,56 @@ typedef _NostixelLoadState =
       int stateSize,
     );
 
+typedef _NostixelResetFunc = Int32 Function(Pointer<Void> context);
+typedef _NostixelReset = int Function(Pointer<Void> context);
+
+typedef _NostixelAudioInfoFunc =
+    Int32 Function(
+      Pointer<Void> context,
+      Pointer<Uint32> sampleRate,
+      Pointer<Uint32> channels,
+    );
+typedef _NostixelAudioInfo =
+    int Function(
+      Pointer<Void> context,
+      Pointer<Uint32> sampleRate,
+      Pointer<Uint32> channels,
+    );
+
+typedef _NostixelReadAudioSamplesFunc =
+    Int32 Function(
+      Pointer<Void> context,
+      Pointer<Int16> output,
+      Size maxFrames,
+      Pointer<Size> framesRead,
+    );
+typedef _NostixelReadAudioSamples =
+    int Function(
+      Pointer<Void> context,
+      Pointer<Int16> output,
+      int maxFrames,
+      Pointer<Size> framesRead,
+    );
+
+typedef _NostixelReplaceCheatsFunc =
+    Int32 Function(
+      Pointer<Void> context,
+      Pointer<Pointer<Utf8>> names,
+      Pointer<Pointer<Utf8>> codes,
+      Pointer<Int32> cheatEnabled,
+      Size count,
+      Int32 masterEnabled,
+    );
+typedef _NostixelReplaceCheats =
+    int Function(
+      Pointer<Void> context,
+      Pointer<Pointer<Utf8>> names,
+      Pointer<Pointer<Utf8>> codes,
+      Pointer<Int32> cheatEnabled,
+      int count,
+      int masterEnabled,
+    );
+
 typedef _NostixelLastErrorFunc = Pointer<Utf8> Function(Pointer<Void> context);
 typedef _NostixelLastError = Pointer<Utf8> Function(Pointer<Void> context);
 
@@ -140,6 +192,10 @@ class EmulatorBridge {
     this._stateSize,
     this._saveState,
     this._loadState,
+    this._reset,
+    this._audioInfo,
+    this._readAudioSamples,
+    this._replaceCheats,
     this._frameWidth,
     this._frameHeight,
     this._frameStride,
@@ -158,6 +214,10 @@ class EmulatorBridge {
   final _NostixelStateSize _stateSize;
   final _NostixelSaveState _saveState;
   final _NostixelLoadState _loadState;
+  final _NostixelReset _reset;
+  final _NostixelAudioInfo _audioInfo;
+  final _NostixelReadAudioSamples _readAudioSamples;
+  final _NostixelReplaceCheats _replaceCheats;
   final _NostixelFrameWidth _frameWidth;
   final _NostixelFrameHeight _frameHeight;
   final _NostixelFrameStride _frameStride;
@@ -208,6 +268,20 @@ class EmulatorBridge {
       library.lookupFunction<_NostixelLoadStateFunc, _NostixelLoadState>(
         'nostixel_load_state',
       ),
+      library.lookupFunction<_NostixelResetFunc, _NostixelReset>(
+        'nostixel_reset',
+      ),
+      library.lookupFunction<_NostixelAudioInfoFunc, _NostixelAudioInfo>(
+        'nostixel_audio_info',
+      ),
+      library.lookupFunction<
+        _NostixelReadAudioSamplesFunc,
+        _NostixelReadAudioSamples
+      >('nostixel_read_audio_samples'),
+      library.lookupFunction<
+        _NostixelReplaceCheatsFunc,
+        _NostixelReplaceCheats
+      >('nostixel_replace_cheats'),
       library.lookupFunction<_NostixelFrameWidthFunc, _NostixelFrameWidth>(
         'nostixel_frame_width',
       ),
@@ -312,6 +386,108 @@ class EmulatorBridge {
       return _loadState(context, input, stateData.length) == 0;
     } finally {
       calloc.free(input);
+    }
+  }
+
+  bool reset(Pointer<Void> context) => _reset(context) == 0;
+
+  ({int sampleRate, int channels, Int16List samples}) readAudioSamples(
+    Pointer<Void> context,
+    int maxFrames,
+  ) {
+    final sampleRate = calloc<Uint32>();
+    final channels = calloc<Uint32>();
+    final framesRead = calloc<Size>();
+    Pointer<Int16> samples = nullptr;
+    try {
+      if (_audioInfo(context, sampleRate, channels) != 0) {
+        throw StateError(
+          lastError(context) ?? 'Unable to read emulator audio format',
+        );
+      }
+      if (sampleRate.value == 0 || channels.value == 0) {
+        throw StateError('Emulator returned an invalid audio format');
+      }
+      if (maxFrames > 0) {
+        samples = calloc<Int16>(maxFrames * channels.value);
+        if (samples == nullptr) {
+          throw StateError('Unable to allocate emulator audio buffer');
+        }
+      }
+      if (_readAudioSamples(context, samples, maxFrames, framesRead) != 0) {
+        throw StateError(
+          lastError(context) ?? 'Unable to read emulator audio samples',
+        );
+      }
+      if (framesRead.value > maxFrames) {
+        throw StateError('Emulator returned more audio frames than requested');
+      }
+      return (
+        sampleRate: sampleRate.value,
+        channels: channels.value,
+        samples: framesRead.value == 0
+            ? Int16List(0)
+            : Int16List.fromList(
+                samples.asTypedList(framesRead.value * channels.value),
+              ),
+      );
+    } finally {
+      if (samples != nullptr) calloc.free(samples);
+      calloc.free(framesRead);
+      calloc.free(channels);
+      calloc.free(sampleRate);
+    }
+  }
+
+  bool replaceCheats(
+    Pointer<Void> context,
+    List<GameCheat> cheats, {
+    required bool enabled,
+  }) {
+    if (cheats.isEmpty) {
+      return _replaceCheats(
+            context,
+            Pointer<Pointer<Utf8>>.fromAddress(0),
+            Pointer<Pointer<Utf8>>.fromAddress(0),
+            Pointer<Int32>.fromAddress(0),
+            0,
+            enabled ? 1 : 0,
+          ) ==
+          0;
+    }
+
+    final names = calloc<Pointer<Utf8>>(cheats.length);
+    final codes = calloc<Pointer<Utf8>>(cheats.length);
+    final cheatEnabled = calloc<Int32>(cheats.length);
+    final allocatedStrings = <Pointer<Utf8>>[];
+    try {
+      for (var index = 0; index < cheats.length; index++) {
+        final cheat = cheats[index];
+        final name = cheat.name.toNativeUtf8();
+        final code = cheat.code.toNativeUtf8();
+        names[index] = name;
+        codes[index] = code;
+        cheatEnabled[index] = cheat.enabled ? 1 : 0;
+        allocatedStrings
+          ..add(name)
+          ..add(code);
+      }
+      return _replaceCheats(
+            context,
+            names,
+            codes,
+            cheatEnabled,
+            cheats.length,
+            enabled ? 1 : 0,
+          ) ==
+          0;
+    } finally {
+      for (final string in allocatedStrings) {
+        malloc.free(string);
+      }
+      calloc.free(cheatEnabled);
+      calloc.free(codes);
+      calloc.free(names);
     }
   }
 

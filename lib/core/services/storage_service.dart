@@ -8,22 +8,31 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../models/app_settings.dart';
+import '../models/game_cheat.dart';
 import '../models/game_entry.dart';
+import '../models/resume_state.dart';
 import '../models/save_state.dart';
 import 'cartridge_save_path.dart';
+import 'emulator_player_storage.dart';
+import 'game_cheat_repository.dart';
 import 'game_library_repository.dart';
 import 'rom_import_service.dart';
+import 'resume_state_repository.dart';
 import 'save_state_repository.dart';
 
-class StorageService {
+class StorageService implements EmulatorPlayerStorage {
   StorageService._(Database database, this._prefs)
     : _saveStates = SaveStateRepository(database),
+      _gameCheats = GameCheatRepository(database),
+      _resumeStates = ResumeStateRepository(database),
       _library = GameLibraryRepository(database);
 
   static StorageService? _instance;
 
   final SharedPreferences _prefs;
   final SaveStateRepository _saveStates;
+  final GameCheatRepository _gameCheats;
+  final ResumeStateRepository _resumeStates;
   final GameLibraryRepository _library;
 
   static Future<StorageService> init() async {
@@ -72,18 +81,27 @@ class StorageService {
     );
   }
 
+  @override
   Future<void> saveSettings(AppSettings settings) async {
-    await _prefs.setBool('keepScreenAwake', settings.keepScreenAwake);
-    await _prefs.setBool('enableVibration', settings.enableVibration);
-    await _prefs.setBool('performanceProfile', settings.performanceProfile);
+    for (final entry in settings.toStorageValues().entries) {
+      final saved = switch (entry.value) {
+        bool value => await _prefs.setBool(entry.key, value),
+        int value => await _prefs.setInt(entry.key, value),
+        double value => await _prefs.setDouble(entry.key, value),
+        String value => await _prefs.setString(entry.key, value),
+        _ => throw StateError('Unsupported preference type for ${entry.key}.'),
+      };
+      if (!saved) {
+        throw StateError('Unable to save preference "${entry.key}".');
+      }
+    }
   }
 
   AppSettings loadSettings() {
-    return AppSettings(
-      keepScreenAwake: _prefs.getBool('keepScreenAwake') ?? true,
-      enableVibration: _prefs.getBool('enableVibration') ?? true,
-      performanceProfile: _prefs.getBool('performanceProfile') ?? false,
-    );
+    final values = <String, Object?>{
+      for (final key in _prefs.getKeys()) key: _prefs.get(key),
+    };
+    return AppSettings.fromStorageValues(values);
   }
 
   Future<void> saveSelectedRomPath(String romPath) async {
@@ -102,6 +120,7 @@ class StorageService {
     return _prefs.getString('selectedRomIdentity');
   }
 
+  @override
   Future<String> cartridgeSaveFilePathForIdentity(String romIdentity) async {
     final appSupportDirectory = await getApplicationSupportDirectory();
     final saveDirectory = p.join(appSupportDirectory.path, 'cartridge_saves');
@@ -115,10 +134,12 @@ class StorageService {
     await _prefs.remove('selectedRomPath');
   }
 
+  @override
   Future<List<SaveState>> loadSaveStates({String? romIdentity}) async {
     return _saveStates.loadSaveStates(romIdentity: romIdentity);
   }
 
+  @override
   Future<SaveState?> loadSaveState({
     required String romIdentity,
     required int slot,
@@ -126,6 +147,7 @@ class StorageService {
     return _saveStates.loadSaveState(romIdentity: romIdentity, slot: slot);
   }
 
+  @override
   Future<void> saveSaveState(SaveState saveState) {
     return _saveStates.saveSaveState(saveState);
   }
@@ -135,6 +157,35 @@ class StorageService {
     required int slot,
   }) {
     return _saveStates.deleteSaveState(romIdentity: romIdentity, slot: slot);
+  }
+
+  @override
+  Future<List<GameCheat>> loadGameCheats(String romIdentity) {
+    return _gameCheats.loadGameCheats(romIdentity);
+  }
+
+  @override
+  Future<void> saveGameCheat(GameCheat cheat) {
+    return _gameCheats.saveGameCheat(cheat);
+  }
+
+  @override
+  Future<void> deleteGameCheat(String romIdentity, String id) {
+    return _gameCheats.deleteGameCheat(romIdentity, id);
+  }
+
+  @override
+  Future<ResumeState?> loadResumeState(String romIdentity) {
+    return _resumeStates.loadResumeState(romIdentity);
+  }
+
+  @override
+  Future<void> saveResumeState(ResumeState state) {
+    return _resumeStates.saveResumeState(state);
+  }
+
+  Future<void> deleteResumeState(String romIdentity) {
+    return _resumeStates.deleteResumeState(romIdentity);
   }
 }
 

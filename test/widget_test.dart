@@ -23,20 +23,23 @@ void main() {
     expect(find.text('Library'), findsWidgets);
   });
 
-  testWidgets('settings do not offer unsupported automatic saving', (
+  testWidgets('settings expose automatic saving in Misc', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           settingsProvider.overrideWith((ref) async => AppSettings.defaults()),
+          appVersionProvider.overrideWith((ref) async => '1.0.0'),
         ],
         child: const MaterialApp(home: SettingsPage()),
       ),
     );
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Misc'));
+    await tester.pumpAndSettle();
 
-    expect(find.text('Auto-save'), findsNothing);
+    expect(find.text('Auto-save on close'), findsOneWidget);
   });
 
   test('Emulator input bitmasks match the GBA key ordering', () {

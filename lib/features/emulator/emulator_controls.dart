@@ -3,29 +3,161 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../core/models/emulator_input.dart';
 
+enum EmulatorControlGroup { all, left, right }
+
 class EmulatorControls extends StatelessWidget {
   const EmulatorControls({
     required this.pressedButtons,
     required this.onButtonChanged,
     this.overlay = false,
+    this.overlayGroup = EmulatorControlGroup.all,
+    this.leftHanded = false,
+    this.scale = 1,
+    this.opacity = 1,
     super.key,
   });
 
   final Set<EmulatorInputButton> pressedButtons;
   final void Function(EmulatorInputButton button, bool pressed) onButtonChanged;
   final bool overlay;
+  final EmulatorControlGroup overlayGroup;
+  final bool leftHanded;
+  final double scale;
+  final double opacity;
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final dpadButtonSize = constraints.maxWidth < 340 ? 48.0 : 50.0;
-        final faceButtonSize = constraints.maxWidth < 340 ? 56.0 : 62.0;
+        final dpadButtonSize =
+            (constraints.maxWidth < 340 ? 48.0 : 50.0) * scale;
+        final faceButtonSize =
+            (constraints.maxWidth < 340 ? 56.0 : 62.0) * scale;
 
         if (overlay) {
           final compact = constraints.maxWidth < 340;
-          final shoulderWidth = compact ? 56.0 : 76.0;
-          final utilityWidth = compact ? 52.0 : 82.0;
+          final shoulderWidth = (compact ? 56.0 : 76.0) * scale;
+          final utilityWidth = (compact ? 52.0 : 82.0) * scale;
+
+          if (overlayGroup == EmulatorControlGroup.left) {
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                Positioned(
+                  left: 0,
+                  top: 4,
+                  child: _InputButton(
+                    button: EmulatorInputButton.l,
+                    label: 'L',
+                    icon: Icons.keyboard_double_arrow_left_rounded,
+                    pressed: pressedButtons.contains(EmulatorInputButton.l),
+                    width: shoulderWidth,
+                    height: 44 * scale,
+                    opacity: opacity,
+                    onButtonChanged: onButtonChanged,
+                  ),
+                ),
+                Positioned(
+                  left: 0,
+                  bottom: 4,
+                  child: _DirectionalPad(
+                    buttonSize: dpadButtonSize,
+                    pressedButtons: pressedButtons,
+                    opacity: opacity,
+                    onButtonChanged: onButtonChanged,
+                  ),
+                ),
+              ],
+            );
+          }
+
+          if (overlayGroup == EmulatorControlGroup.right) {
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                Positioned(
+                  right: 0,
+                  top: 4,
+                  child: _InputButton(
+                    button: EmulatorInputButton.r,
+                    label: 'R',
+                    icon: Icons.keyboard_double_arrow_right_rounded,
+                    pressed: pressedButtons.contains(EmulatorInputButton.r),
+                    width: shoulderWidth,
+                    height: 44 * scale,
+                    opacity: opacity,
+                    onButtonChanged: onButtonChanged,
+                  ),
+                ),
+                Positioned(
+                  top: 4,
+                  left: 0,
+                  right: 0,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _InputButton(
+                        button: EmulatorInputButton.select,
+                        label: 'SELECT',
+                        icon: Icons.remove_rounded,
+                        pressed: pressedButtons.contains(
+                          EmulatorInputButton.select,
+                        ),
+                        width: utilityWidth * 0.76,
+                        height: 40 * scale,
+                        opacity: opacity,
+                        onButtonChanged: onButtonChanged,
+                      ),
+                      SizedBox(width: 4 * scale),
+                      _InputButton(
+                        button: EmulatorInputButton.start,
+                        label: 'START',
+                        icon: Icons.play_arrow_rounded,
+                        pressed: pressedButtons.contains(
+                          EmulatorInputButton.start,
+                        ),
+                        width: utilityWidth * 0.76,
+                        height: 40 * scale,
+                        opacity: opacity,
+                        onButtonChanged: onButtonChanged,
+                      ),
+                    ],
+                  ),
+                ),
+                Positioned(
+                  right: 0,
+                  bottom: 4,
+                  child: Row(
+                    children: [
+                      _InputButton(
+                        button: EmulatorInputButton.b,
+                        label: 'B',
+                        icon: Icons.circle_rounded,
+                        pressed: pressedButtons.contains(EmulatorInputButton.b),
+                        width: faceButtonSize,
+                        height: faceButtonSize,
+                        round: true,
+                        opacity: opacity,
+                        onButtonChanged: onButtonChanged,
+                      ),
+                      SizedBox(width: 4 * scale),
+                      _InputButton(
+                        button: EmulatorInputButton.a,
+                        label: 'A',
+                        icon: Icons.circle_rounded,
+                        pressed: pressedButtons.contains(EmulatorInputButton.a),
+                        width: faceButtonSize,
+                        height: faceButtonSize,
+                        round: true,
+                        opacity: opacity,
+                        onButtonChanged: onButtonChanged,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          }
 
           return Stack(
             fit: StackFit.expand,
@@ -40,6 +172,7 @@ class EmulatorControls extends StatelessWidget {
                   pressed: pressedButtons.contains(EmulatorInputButton.l),
                   width: shoulderWidth,
                   height: 48,
+                  opacity: opacity,
                   onButtonChanged: onButtonChanged,
                 ),
               ),
@@ -53,6 +186,7 @@ class EmulatorControls extends StatelessWidget {
                   pressed: pressedButtons.contains(EmulatorInputButton.r),
                   width: shoulderWidth,
                   height: 48,
+                  opacity: opacity,
                   onButtonChanged: onButtonChanged,
                 ),
               ),
@@ -72,6 +206,7 @@ class EmulatorControls extends StatelessWidget {
                       ),
                       width: utilityWidth,
                       height: 42,
+                      opacity: opacity,
                       onButtonChanged: onButtonChanged,
                     ),
                     const SizedBox(width: 8),
@@ -84,6 +219,7 @@ class EmulatorControls extends StatelessWidget {
                       ),
                       width: utilityWidth,
                       height: 42,
+                      opacity: opacity,
                       onButtonChanged: onButtonChanged,
                     ),
                   ],
@@ -95,6 +231,7 @@ class EmulatorControls extends StatelessWidget {
                 child: _DirectionalPad(
                   buttonSize: dpadButtonSize,
                   pressedButtons: pressedButtons,
+                  opacity: opacity,
                   onButtonChanged: onButtonChanged,
                 ),
               ),
@@ -111,6 +248,7 @@ class EmulatorControls extends StatelessWidget {
                       width: faceButtonSize,
                       height: faceButtonSize,
                       round: true,
+                      opacity: opacity,
                       onButtonChanged: onButtonChanged,
                     ),
                     const SizedBox(width: 8),
@@ -122,6 +260,7 @@ class EmulatorControls extends StatelessWidget {
                       width: faceButtonSize,
                       height: faceButtonSize,
                       round: true,
+                      opacity: opacity,
                       onButtonChanged: onButtonChanged,
                     ),
                   ],
@@ -142,8 +281,9 @@ class EmulatorControls extends StatelessWidget {
                   label: 'L',
                   icon: Icons.keyboard_double_arrow_left_rounded,
                   pressed: pressedButtons.contains(EmulatorInputButton.l),
-                  width: 76,
-                  height: 48,
+                  width: 76 * scale,
+                  height: 48 * scale,
+                  opacity: opacity,
                   onButtonChanged: onButtonChanged,
                 ),
                 _InputButton(
@@ -151,8 +291,9 @@ class EmulatorControls extends StatelessWidget {
                   label: 'R',
                   icon: Icons.keyboard_double_arrow_right_rounded,
                   pressed: pressedButtons.contains(EmulatorInputButton.r),
-                  width: 76,
-                  height: 48,
+                  width: 76 * scale,
+                  height: 48 * scale,
+                  opacity: opacity,
                   onButtonChanged: onButtonChanged,
                 ),
               ],
@@ -162,36 +303,23 @@ class EmulatorControls extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                _DirectionalPad(
-                  buttonSize: dpadButtonSize,
-                  pressedButtons: pressedButtons,
-                  onButtonChanged: onButtonChanged,
-                ),
-                Row(
-                  children: [
-                    _InputButton(
-                      button: EmulatorInputButton.a,
-                      label: 'A',
-                      icon: Icons.circle_rounded,
-                      pressed: pressedButtons.contains(EmulatorInputButton.a),
-                      width: faceButtonSize,
-                      height: faceButtonSize,
-                      round: true,
-                      onButtonChanged: onButtonChanged,
-                    ),
-                    const SizedBox(width: 8),
-                    _InputButton(
-                      button: EmulatorInputButton.b,
-                      label: 'B',
-                      icon: Icons.circle_rounded,
-                      pressed: pressedButtons.contains(EmulatorInputButton.b),
-                      width: faceButtonSize,
-                      height: faceButtonSize,
-                      round: true,
-                      onButtonChanged: onButtonChanged,
-                    ),
-                  ],
-                ),
+                if (!leftHanded) ...[
+                  _DirectionalPad(
+                    buttonSize: dpadButtonSize,
+                    pressedButtons: pressedButtons,
+                    opacity: opacity,
+                    onButtonChanged: onButtonChanged,
+                  ),
+                  _faceButtons(faceButtonSize),
+                ] else ...[
+                  _faceButtons(faceButtonSize),
+                  _DirectionalPad(
+                    buttonSize: dpadButtonSize,
+                    pressedButtons: pressedButtons,
+                    opacity: opacity,
+                    onButtonChanged: onButtonChanged,
+                  ),
+                ],
               ],
             ),
             const SizedBox(height: 8),
@@ -205,6 +333,7 @@ class EmulatorControls extends StatelessWidget {
                   pressed: pressedButtons.contains(EmulatorInputButton.select),
                   width: 82,
                   height: 48,
+                  opacity: opacity,
                   onButtonChanged: onButtonChanged,
                 ),
                 const SizedBox(width: 12),
@@ -215,6 +344,7 @@ class EmulatorControls extends StatelessWidget {
                   pressed: pressedButtons.contains(EmulatorInputButton.start),
                   width: 82,
                   height: 48,
+                  opacity: opacity,
                   onButtonChanged: onButtonChanged,
                 ),
               ],
@@ -224,6 +354,34 @@ class EmulatorControls extends StatelessWidget {
       },
     );
   }
+
+  Widget _faceButtons(double faceButtonSize) => Row(
+    children: [
+      _InputButton(
+        button: EmulatorInputButton.a,
+        label: 'A',
+        icon: Icons.circle_rounded,
+        pressed: pressedButtons.contains(EmulatorInputButton.a),
+        width: faceButtonSize,
+        height: faceButtonSize,
+        round: true,
+        opacity: opacity,
+        onButtonChanged: onButtonChanged,
+      ),
+      const SizedBox(width: 8),
+      _InputButton(
+        button: EmulatorInputButton.b,
+        label: 'B',
+        icon: Icons.circle_rounded,
+        pressed: pressedButtons.contains(EmulatorInputButton.b),
+        width: faceButtonSize,
+        height: faceButtonSize,
+        round: true,
+        opacity: opacity,
+        onButtonChanged: onButtonChanged,
+      ),
+    ],
+  );
 }
 
 class _DirectionalPad extends StatelessWidget {
@@ -231,11 +389,13 @@ class _DirectionalPad extends StatelessWidget {
     required this.buttonSize,
     required this.pressedButtons,
     required this.onButtonChanged,
+    required this.opacity,
   });
 
   final double buttonSize;
   final Set<EmulatorInputButton> pressedButtons;
   final void Function(EmulatorInputButton button, bool pressed) onButtonChanged;
+  final double opacity;
 
   @override
   Widget build(BuildContext context) {
@@ -303,6 +463,7 @@ class _DirectionalPad extends StatelessWidget {
       pressed: pressedButtons.contains(button),
       width: buttonSize,
       height: buttonSize,
+      opacity: opacity,
       onButtonChanged: onButtonChanged,
     );
   }
@@ -316,6 +477,7 @@ class _InputButton extends StatelessWidget {
     required this.pressed,
     required this.width,
     required this.height,
+    required this.opacity,
     required this.onButtonChanged,
     this.round = false,
   });
@@ -326,6 +488,7 @@ class _InputButton extends StatelessWidget {
   final bool pressed;
   final double width;
   final double height;
+  final double opacity;
   final bool round;
   final void Function(EmulatorInputButton button, bool pressed) onButtonChanged;
 
@@ -333,49 +496,52 @@ class _InputButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = pressed ? AppColors.teal : AppColors.violet;
 
-    return Semantics(
-      key: ValueKey('gba-${button.name}'),
-      label: label,
-      button: true,
-      toggled: pressed,
-      onTap: () {
-        onButtonChanged(button, true);
-        onButtonChanged(button, false);
-      },
-      child: ExcludeSemantics(
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapDown: (_) => onButtonChanged(button, true),
-          onTapUp: (_) => onButtonChanged(button, false),
-          onTapCancel: () => onButtonChanged(button, false),
-          child: SizedBox(
-            width: width,
-            height: height,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: pressed ? 0.28 : 0.12),
-                borderRadius: round
-                    ? BorderRadius.circular(height / 2)
-                    : BorderRadius.circular(14),
-                border: Border.all(
-                  color: color.withValues(alpha: pressed ? 0.95 : 0.6),
+    return Opacity(
+      opacity: opacity,
+      child: Semantics(
+        key: ValueKey('gba-${button.name}'),
+        label: label,
+        button: true,
+        toggled: pressed,
+        onTap: () {
+          onButtonChanged(button, true);
+          onButtonChanged(button, false);
+        },
+        child: ExcludeSemantics(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapDown: (_) => onButtonChanged(button, true),
+            onTapUp: (_) => onButtonChanged(button, false),
+            onTapCancel: () => onButtonChanged(button, false),
+            child: SizedBox(
+              width: width,
+              height: height,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: pressed ? 0.28 : 0.12),
+                  borderRadius: round
+                      ? BorderRadius.circular(height / 2)
+                      : BorderRadius.circular(14),
+                  border: Border.all(
+                    color: color.withValues(alpha: pressed ? 0.95 : 0.6),
+                  ),
                 ),
-              ),
-              child: Center(
-                child: round
-                    ? Text(
-                        label,
-                        style: TextStyle(
+                child: Center(
+                  child: round
+                      ? Text(
+                          label,
+                          style: TextStyle(
+                            color: pressed ? AppColors.white : color,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        )
+                      : Icon(
+                          icon,
+                          size: label.length > 1 ? 18 : 24,
                           color: pressed ? AppColors.white : color,
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
                         ),
-                      )
-                    : Icon(
-                        icon,
-                        size: label.length > 1 ? 18 : 24,
-                        color: pressed ? AppColors.white : color,
-                      ),
+                ),
               ),
             ),
           ),

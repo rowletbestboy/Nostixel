@@ -1,5 +1,8 @@
 #include "nostixel_ffi.h"
+#include "nostixel_cheat_cleanup.h"
 
+#include <mgba-util/audio-buffer.h>
+#include <mgba/core/cheats.h>
 #include <mgba/core/core.h>
 #include <mgba/gba/core.h>
 
@@ -7,6 +10,7 @@
 #include <chrono>
 #include <cstring>
 #include <string>
+#include <utility>
 #include <vector>
 
 using PerformanceClock = std::chrono::steady_clock;
@@ -18,11 +22,13 @@ struct NostixelContext {
   bool initialized = false;
   std::vector<mColor> videoBuffer;
   std::vector<uint8_t> frameBuffer;
+  std::vector<bool> cheatIndividualEnabled;
   unsigned frameWidth = 0;
   unsigned frameHeight = 0;
   size_t frameStride = 0;
   NostixelPerformanceStats performanceStats{};
   bool performanceStatsEnabled = false;
+  bool cheatsEnabled = true;
 
   ~NostixelContext() {
     if (core != nullptr) {
@@ -135,6 +141,8 @@ int nostixel_initialize(void* context, const char* romPath,
   state->frameWidth = 0;
   state->frameHeight = 0;
   state->frameStride = 0;
+  state->cheatIndividualEnabled.clear();
+  state->cheatsEnabled = true;
 
   state->core = mCoreCreate(mPLATFORM_GBA);
   if (state->core == nullptr) {
@@ -338,6 +346,248 @@ int nostixel_load_state(void* context, const uint8_t* stateData,
 
   state->updateFrameBuffer();
   set_error(state, "Save state loaded");
+  return 0;
+}
+
+int nostixel_reset(void* context) {
+  if (context == nullptr) {
+    return -1;
+  }
+
+  auto* state = static_cast<NostixelContext*>(context);
+  if (!state->initialized || state->core == nullptr) {
+    set_error(state, "ROM not initialized");
+    return -1;
+  }
+
+  state->core->reset(state->core);
+  state->core->setKeys(state->core, 0);
+  auto* audioBuffer = state->core->getAudioBuffer(state->core);
+  if (audioBuffer != nullptr) {
+    mAudioBufferClear(audioBuffer);
+  }
+  state->updateFrameBuffer();
+  set_error(state, "Emulator reset");
+  return 0;
+}
+
+int nostixel_audio_info(void* context, uint32_t* sampleRate,
+                        uint32_t* channels) {
+  if (context == nullptr || sampleRate == nullptr || channels == nullptr) {
+    return -1;
+  }
+
+  auto* state = static_cast<NostixelContext*>(context);
+  if (!state->initialized || state->core == nullptr) {
+    set_error(state, "ROM not initialized");
+    return -1;
+  }
+  auto* audioBuffer = state->core->getAudioBuffer(state->core);
+  const unsigned rate = state->core->audioSampleRate(state->core);
+  if (audioBuffer == nullptr || rate == 0 || audioBuffer->channels == 0) {
+    set_error(state, "mGBA returned an invalid audio format");
+    return -1;
+  }
+
+  *sampleRate = rate;
+  *channels = audioBuffer->channels;
+  set_error(state, "Audio format read");
+  return 0;
+}
+
+int nostixel_read_audio_samples(void* context, int16_t* output,
+                                size_t maxFrames, size_t* framesRead) {
+  if (context == nullptr || framesRead == nullptr || maxFrames > 8192) {
+    return -1;
+  }
+
+  auto* state = static_cast<NostixelContext*>(context);
+  *framesRead = 0;
+  if (!state->initialized || state->core == nullptr) {
+    set_error(state, "ROM not initialized");
+    return -1;
+  }
+  if (maxFrames > 0 && output == nullptr) {
+    set_error(state, "Audio output buffer is null");
+    return -1;
+  }
+
+  auto* audioBuffer = state->core->getAudioBuffer(state->core);
+  if (audioBuffer == nullptr || audioBuffer->channels == 0) {
+    set_error(state, "mGBA audio buffer is unavailable");
+    return -1;
+  }
+
+  const size_t available = mAudioBufferAvailable(audioBuffer);
+  const size_t requested = std::min(maxFrames, available);
+  if (requested > 0) {
+    *framesRead = mAudioBufferRead(audioBuffer, output, requested);
+  }
+  set_error(state, "Audio samples read");
+  return 0;
+}
+
+int nostixel_clear_cheats(void* context) {
+  if (context == nullptr) {
+    return -1;
+  }
+
+  auto* state = static_cast<NostixelContext*>(context);
+  if (!state->initialized || state->core == nullptr) {
+    set_error(state, "ROM not initialized");
+    return -1;
+  }
+  auto* device = state->core->cheatDevice(state->core);
+  if (device == nullptr) {
+    set_error(state, "mGBA cheat device is unavailable");
+    return -1;
+  }
+
+  nostixel_disable_and_clear_cheat_sets(device);
+  state->cheatIndividualEnabled.clear();
+  set_error(state, "Cheats cleared");
+  return 0;
+}
+
+int nostixel_add_cheat(void* context, const char* name, const char* code,
+                       int enabled) {
+  if (context == nullptr) {
+    return -1;
+  }
+
+  auto* state = static_cast<NostixelContext*>(context);
+  if (!state->initialized || state->core == nullptr) {
+    set_error(state, "ROM not initialized");
+    return -1;
+  }
+  if (name == nullptr || name[0] == '\0' || code == nullptr ||
+      code[0] == '\0') {
+    set_error(state, "Cheat name and code must not be empty");
+    return -1;
+  }
+  auto* device = state->core->cheatDevice(state->core);
+  if (device == nullptr || device->createSet == nullptr) {
+    set_error(state, "mGBA cheat device is unavailable");
+    return -1;
+  }
+
+  auto* set = device->createSet(device, name);
+  if (set == nullptr) {
+    set_error(state, "Unable to create mGBA cheat set");
+    return -1;
+  }
+  if (!mCheatAddLine(set, code, 0)) {
+    mCheatSetDeinit(set);
+    set_error(state, "mGBA rejected cheat code");
+    return -1;
+  }
+
+  const bool individuallyEnabled = enabled != 0;
+  set->enabled = state->cheatsEnabled && individuallyEnabled;
+  mCheatAddSet(device, set);
+  mCheatRefresh(device, set);
+  state->cheatIndividualEnabled.push_back(individuallyEnabled);
+  set_error(state, "Cheat added");
+  return 0;
+}
+
+int nostixel_enable_cheats(void* context, int enabled) {
+  if (context == nullptr) {
+    return -1;
+  }
+
+  auto* state = static_cast<NostixelContext*>(context);
+  if (!state->initialized || state->core == nullptr) {
+    set_error(state, "ROM not initialized");
+    return -1;
+  }
+  auto* device = state->core->cheatDevice(state->core);
+  if (device == nullptr) {
+    set_error(state, "mGBA cheat device is unavailable");
+    return -1;
+  }
+
+  state->cheatsEnabled = enabled != 0;
+  for (size_t i = 0; i < mCheatSetsSize(&device->cheats); ++i) {
+    auto* set = *mCheatSetsGetPointer(&device->cheats, i);
+    const bool individuallyEnabled =
+        i < state->cheatIndividualEnabled.size()
+            ? state->cheatIndividualEnabled[i]
+            : true;
+    set->enabled = state->cheatsEnabled && individuallyEnabled;
+    mCheatRefresh(device, set);
+  }
+  set_error(state, "Cheat master switch updated");
+  return 0;
+}
+
+int nostixel_replace_cheats(void* context, const char* const* names,
+                            const char* const* codes,
+                            const int32_t* cheatEnabled, size_t count,
+                            int masterEnabled) {
+  if (context == nullptr) {
+    return -1;
+  }
+
+  auto* state = static_cast<NostixelContext*>(context);
+  if (!state->initialized || state->core == nullptr) {
+    set_error(state, "ROM not initialized");
+    return -1;
+  }
+  if (count > 0 &&
+      (names == nullptr || codes == nullptr || cheatEnabled == nullptr)) {
+    set_error(state, "Cheat input arrays are null");
+    return -1;
+  }
+
+  auto* device = state->core->cheatDevice(state->core);
+  if (device == nullptr || device->createSet == nullptr) {
+    set_error(state, "mGBA cheat device is unavailable");
+    return -1;
+  }
+
+  std::vector<std::pair<struct mCheatSet*, bool>> pending;
+  pending.reserve(count);
+  for (size_t i = 0; i < count; ++i) {
+    if (names[i] == nullptr || names[i][0] == '\0' || codes[i] == nullptr ||
+        codes[i][0] == '\0') {
+      for (auto& entry : pending) {
+        mCheatSetDeinit(entry.first);
+      }
+      set_error(state, "Cheat name and code must not be empty");
+      return -1;
+    }
+
+    auto* set = device->createSet(device, names[i]);
+    if (set == nullptr) {
+      for (auto& entry : pending) {
+        mCheatSetDeinit(entry.first);
+      }
+      set_error(state, "Unable to create mGBA cheat set");
+      return -1;
+    }
+    if (!mCheatAddLine(set, codes[i], 0)) {
+      mCheatSetDeinit(set);
+      for (auto& entry : pending) {
+        mCheatSetDeinit(entry.first);
+      }
+      set_error(state, "mGBA rejected cheat code");
+      return -1;
+    }
+    pending.emplace_back(set, cheatEnabled[i] != 0);
+  }
+
+  nostixel_disable_and_clear_cheat_sets(device);
+  state->cheatIndividualEnabled.clear();
+  state->cheatIndividualEnabled.reserve(count);
+  state->cheatsEnabled = masterEnabled != 0;
+  for (auto& entry : pending) {
+    entry.first->enabled = state->cheatsEnabled && entry.second;
+    mCheatAddSet(device, entry.first);
+    mCheatRefresh(device, entry.first);
+    state->cheatIndividualEnabled.push_back(entry.second);
+  }
+  set_error(state, "Cheats replaced");
   return 0;
 }
 

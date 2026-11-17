@@ -6,13 +6,31 @@ import '../features/emulator/emulator_page.dart';
 import '../features/emulator/emulator_launch_request.dart';
 import '../features/imports/imports_page.dart';
 import '../features/library/library_page.dart';
-import '../features/saves/saves_page.dart';
 import '../features/settings/settings_page.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/library',
     routes: [
+      GoRoute(
+        path: '/player',
+        builder: (context, state) {
+          final romIdentity = state.uri.queryParameters['romIdentity'];
+          final request = state.extra;
+          if (romIdentity == null ||
+              request is! EmulatorLaunchRequest ||
+              request.romIdentity != romIdentity) {
+            return const _InvalidPlayerLaunchPage();
+          }
+          return EmulatorPage(
+            launchRequest: request,
+            romPath: request.romPath,
+            romIdentity: request.romIdentity,
+            gameTitle: request.title,
+            immersive: true,
+          );
+        },
+      ),
       ShellRoute(
         builder: (context, state, child) => AppShell(child: child),
         routes: [
@@ -21,27 +39,8 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const LibraryPage(),
           ),
           GoRoute(
-            path: '/emulator',
-            builder: (context, state) {
-              final request = state.extra is EmulatorLaunchRequest
-                  ? state.extra! as EmulatorLaunchRequest
-                  : null;
-              return EmulatorPage(
-                launchRequest: request,
-                romPath: request?.romPath,
-                romIdentity: request?.romIdentity,
-                gameTitle: request?.title,
-                immersive: true,
-              );
-            },
-          ),
-          GoRoute(
             path: '/imports',
             builder: (context, state) => const ImportsPage(),
-          ),
-          GoRoute(
-            path: '/saves',
-            builder: (context, state) => const SavesPage(),
           ),
           GoRoute(
             path: '/settings',
@@ -63,17 +62,11 @@ class AppShell extends StatelessWidget {
     final location = GoRouterState.of(context).matchedLocation;
     int selectedIndex = 0;
     switch (location) {
-      case '/emulator':
+      case '/imports':
         selectedIndex = 1;
         break;
-      case '/imports':
-        selectedIndex = 2;
-        break;
-      case '/saves':
-        selectedIndex = 3;
-        break;
       case '/settings':
-        selectedIndex = 4;
+        selectedIndex = 2;
         break;
       default:
         selectedIndex = 0;
@@ -89,15 +82,9 @@ class AppShell extends StatelessWidget {
               context.go('/library');
               break;
             case 1:
-              context.go('/emulator');
-              break;
-            case 2:
               context.go('/imports');
               break;
-            case 3:
-              context.go('/saves');
-              break;
-            case 4:
+            case 2:
               context.go('/settings');
               break;
           }
@@ -108,22 +95,37 @@ class AppShell extends StatelessWidget {
             label: 'Library',
           ),
           NavigationDestination(
-            icon: Icon(Icons.gamepad_rounded),
-            label: 'Emulator',
-          ),
-          NavigationDestination(
             icon: Icon(Icons.upload_file_rounded),
             label: 'Imports',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.sd_card_rounded),
-            label: 'Saves',
           ),
           NavigationDestination(
             icon: Icon(Icons.settings_rounded),
             label: 'Settings',
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _InvalidPlayerLaunchPage extends StatelessWidget {
+  const _InvalidPlayerLaunchPage();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Unable to open this game.'),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: () => context.go('/library'),
+              child: const Text('Return to Library'),
+            ),
+          ],
+        ),
       ),
     );
   }

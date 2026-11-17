@@ -38,14 +38,22 @@ class LibraryPage extends ConsumerWidget {
               final game = games[index];
               final accent = Color(game.coverAccent);
               return InkWell(
-                onTap: () => context.push(
-                  '/emulator',
-                  extra: EmulatorLaunchRequest(
+                onTap: () {
+                  final launchRequest = EmulatorLaunchRequest(
                     romPath: game.romPath!,
                     romIdentity: game.saveIdentity ?? game.romPath!,
                     title: game.title,
-                  ),
-                ),
+                  );
+                  context.push(
+                    Uri(
+                      path: '/player',
+                      queryParameters: {
+                        'romIdentity': launchRequest.romIdentity,
+                      },
+                    ).toString(),
+                    extra: launchRequest,
+                  );
+                },
                 borderRadius: BorderRadius.circular(24),
                 child: Container(
                   padding: const EdgeInsets.all(16),

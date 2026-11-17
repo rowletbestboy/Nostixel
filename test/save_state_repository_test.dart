@@ -1,7 +1,9 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nostixel/core/models/resume_state.dart';
 import 'package:nostixel/core/models/save_state.dart';
+import 'package:nostixel/core/services/resume_state_repository.dart';
 import 'package:nostixel/core/services/save_state_repository.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -77,6 +79,45 @@ void main() {
       ),
       throwsArgumentError,
     );
+  });
+
+  test('resume snapshots leave all manual save slots unchanged', () async {
+    final database = sqlite3.openInMemory();
+    addTearDown(database.close);
+    final manualSaves = SaveStateRepository(database);
+    final resumeStates = ResumeStateRepository(database);
+    final manualSave = SaveState(
+      romPath: 'games/alpha.gba',
+      slot: 1,
+      stateData: Uint8List.fromList([7, 8]),
+      lastSavedAt: DateTime.utc(2025, 1, 1),
+    );
+    await manualSaves.saveSaveState(manualSave);
+
+    await resumeStates.saveResumeState(
+      ResumeState(
+        romIdentity: 'games/alpha.gba',
+        romPath: 'games/alpha.gba',
+        stateData: Uint8List.fromList([9, 10]),
+        savedAt: DateTime.utc(2025, 1, 2),
+      ),
+    );
+    await resumeStates.saveResumeState(
+      ResumeState(
+        romIdentity: 'games/alpha.gba',
+        romPath: 'games/alpha.gba',
+        stateData: Uint8List.fromList([11, 12]),
+        savedAt: DateTime.utc(2025, 1, 3),
+      ),
+    );
+
+    expect(
+      (await manualSaves.loadSaveStates(
+        romIdentity: 'games/alpha.gba',
+      )).single.stateData,
+      orderedEquals([7, 8]),
+    );
+    expect(await manualSaves.loadSaveStates(), hasLength(1));
   });
 
   test(

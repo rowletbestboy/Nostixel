@@ -2,74 +2,105 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/app.dart';
-import '../../app/theme/app_colors.dart';
+import '../../core/models/app_settings.dart';
+import 'settings_content.dart';
 
-class SettingsPage extends ConsumerWidget {
+class SettingsPage extends ConsumerStatefulWidget {
   const SettingsPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final settingsAsync = ref.watch(settingsProvider);
+  ConsumerState<SettingsPage> createState() => _SettingsPageState();
+}
 
-    return settingsAsync.when(
-      data: (settings) {
-        return Scaffold(
-          appBar: AppBar(title: const Text('Settings')),
-          body: ListView(
-            children: [
-              SwitchListTile.adaptive(
-                title: const Text('Keep screen awake'),
-                subtitle: const Text('Pause sleep while emulating a game.'),
-                value: settings.keepScreenAwake,
-                onChanged: (value) async {
-                  final storage = await ref.read(storageServiceProvider.future);
-                  await storage.saveSettings(
-                    settings.copyWith(keepScreenAwake: value),
-                  );
-                  ref.invalidate(settingsProvider);
-                },
-              ),
-              SwitchListTile.adaptive(
-                title: const Text('Vibration feedback'),
-                subtitle: const Text('Haptics for controller input.'),
-                value: settings.enableVibration,
-                onChanged: (value) async {
-                  final storage = await ref.read(storageServiceProvider.future);
-                  await storage.saveSettings(
-                    settings.copyWith(enableVibration: value),
-                  );
-                  ref.invalidate(settingsProvider);
-                },
-              ),
-              SwitchListTile.adaptive(
-                title: const Text('Performance profile'),
-                subtitle: const Text(
-                  'Lean on ARM64 and low-power optimisation.',
-                ),
-                value: settings.performanceProfile,
-                onChanged: (value) async {
-                  final storage = await ref.read(storageServiceProvider.future);
-                  await storage.saveSettings(
-                    settings.copyWith(performanceProfile: value),
-                  );
-                  ref.invalidate(settingsProvider);
-                },
-              ),
-              const Divider(color: AppColors.gray),
-              const ListTile(
-                leading: Icon(Icons.info_outline_rounded),
-                title: Text('Build status'),
-                subtitle: Text(
-                  'Emulator core integration scaffolded for Android NDK',
-                ),
-              ),
+class _SettingsPageState extends ConsumerState<SettingsPage> {
+  AppSettings? _settings;
+  AppSettings? _pendingSettings;
+  bool _isSaving = false;
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(settingsProvider, (previous, next) {
+      next.whenData((settings) {
+        if (mounted) setState(() => _settings = settings);
+      });
+    });
+
+    final settingsAsync = ref.watch(settingsProvider);
+    final appVersionAsync = ref.watch(appVersionProvider);
+    return DefaultTabController(
+      length: SettingsCategory.values.length,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Settings'),
+          bottom: const TabBar(
+            isScrollable: true,
+            tabs: [
+              Tab(text: 'Video'),
+              Tab(text: 'Audio'),
+              Tab(text: 'Layouts'),
+              Tab(text: 'Misc'),
+              Tab(text: 'About'),
             ],
           ),
-        );
-      },
-      error: (error, stackTrace) =>
-          Center(child: Text('Settings unavailable: $error')),
-      loading: () => const Center(child: CircularProgressIndicator()),
+        ),
+        body: settingsAsync.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, stackTrace) =>
+              Center(child: Text('Unable to load settings: $error')),
+          data: (loadedSettings) {
+            final settings = _settings ?? loadedSettings;
+            final appVersion = appVersionAsync.value ?? '';
+            final appVersionError = appVersionAsync.hasError
+                ? 'Unable to load app version: ${appVersionAsync.error}'
+                : null;
+            return TabBarView(
+              children: [
+                for (final category in SettingsCategory.values)
+                  SingleChildScrollView(
+                    padding: const EdgeInsets.all(20),
+                    child: SettingsContent(
+                      settings: settings,
+                      category: category,
+                      appVersion: appVersion,
+                      appVersionError: appVersionError,
+                      onChanged: _updateSettings,
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
     );
+  }
+
+  void _updateSettings(AppSettings settings) {
+    setState(() {
+      _settings = settings;
+      _pendingSettings = settings;
+    });
+    if (!_isSaving) _savePendingSettings();
+  }
+
+  Future<void> _savePendingSettings() async {
+    _isSaving = true;
+    try {
+      while (true) {
+        final settings = _pendingSettings;
+        if (settings == null) break;
+        _pendingSettings = null;
+        final storage = await ref.read(storageServiceProvider.future);
+        await storage.saveSettings(settings);
+      }
+      ref.invalidate(settingsProvider);
+    } catch (error) {
+      _pendingSettings = null;
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Unable to save settings: $error')),
+      );
+    } finally {
+      _isSaving = false;
+    }
   }
 }

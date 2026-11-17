@@ -24,6 +24,19 @@ void nostixel_set_keys(void* context, uint32_t keys);
 size_t nostixel_state_size(void* context);
 int nostixel_save_state(void* context, uint8_t* output, size_t outputSize);
 int nostixel_load_state(void* context, const uint8_t* state, size_t stateSize);
+int nostixel_reset(void* context);
+int nostixel_audio_info(void* context, uint32_t* sampleRate,
+                        uint32_t* channels);
+int nostixel_read_audio_samples(void* context, int16_t* output,
+                                size_t maxFrames, size_t* framesRead);
+int nostixel_clear_cheats(void* context);
+int nostixel_add_cheat(void* context, const char* name, const char* code,
+                       int enabled);
+int nostixel_enable_cheats(void* context, int enabled);
+int nostixel_replace_cheats(void* context, const char* const* names,
+                            const char* const* codes,
+                            const int32_t* cheatEnabled, size_t count,
+                            int masterEnabled);
 int nostixel_frame_width(void* context);
 int nostixel_frame_height(void* context);
 int nostixel_frame_stride(void* context);

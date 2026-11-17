@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.example.nostixel"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
     externalNativeBuild {

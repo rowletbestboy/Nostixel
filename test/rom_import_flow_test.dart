@@ -11,7 +11,9 @@ import 'package:sqlite3/sqlite3.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('imports and launches a standalone GBA', (tester) async {
+  testWidgets('successful GBA import returns to Library without opening player', (
+    tester,
+  ) async {
     final service = _FakeRomImportService();
     await _openImports(
       tester,
@@ -24,14 +26,14 @@ void main() {
 
     expect(service.importedPaths, ['/picked/alpha.gba']);
     expect(service.extractedIndexes, isEmpty);
-    final player = tester.widget<EmulatorPage>(find.byType(EmulatorPage));
-    expect(player.romPath, '/private/alpha.gba');
-    expect(player.romIdentity, 'a' * 64);
-    expect(player.gameTitle, 'Alpha');
+    expect(find.text('alpha'), findsOneWidget);
+    expect(find.byType(EmulatorPage), findsNothing);
     expect(find.byType(NavigationBar), findsOneWidget);
   });
 
-  testWidgets('auto-launches the only GBA in a ZIP', (tester) async {
+  testWidgets('single-entry ZIP import returns to Library without opening player', (
+    tester,
+  ) async {
     final service = _FakeRomImportService(
       entries: const [ZipRomEntry(index: 0, name: 'inside.gba', sizeBytes: 10)],
     );
@@ -46,7 +48,8 @@ void main() {
 
     expect(service.inspectedPaths, ['/picked/archive.zip']);
     expect(service.extractedIndexes, [0]);
-    expect(find.byType(EmulatorPage), findsOneWidget);
+    expect(find.text('archive.zip'), findsOneWidget);
+    expect(find.byType(EmulatorPage), findsNothing);
     expect(find.byType(NavigationBar), findsOneWidget);
   });
 
@@ -80,8 +83,6 @@ void main() {
 
     await tester.tap(find.text('Choose ROM file'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(NavigationDestination).first);
-    await tester.pumpAndSettle();
 
     expect(find.text('alpha'), findsOneWidget);
     expect(find.text('Previously imported'), findsOneWidget);
@@ -111,8 +112,8 @@ void main() {
 
     expect(service.extractedIndexes, [1]);
     expect(service.extractedPaths, ['/picked/archive.zip']);
-    final player = tester.widget<EmulatorPage>(find.byType(EmulatorPage));
-    expect(player.romPath, '/private/selected.gba');
+    expect(find.text('archive.zip'), findsOneWidget);
+    expect(find.byType(EmulatorPage), findsNothing);
   });
 
   testWidgets('shows an error when the ZIP has no readable GBA', (
@@ -169,40 +170,24 @@ Future<void> _openImports(
   required String pickedPath,
   GameLibraryRepository? library,
 }) async {
+  final database = library == null ? sqlite3.openInMemory() : null;
+  if (database != null) addTearDown(database.close);
+  final libraryRepository = library ?? GameLibraryRepository(database!);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        libraryProvider.overrideWith(
-          (ref) async => library?.loadGames() ?? const <GameEntry>[],
-        ),
+        libraryProvider.overrideWith((ref) async => libraryRepository.loadGames()),
         romImportServiceProvider.overrideWithValue(service),
         romFilePickerProvider.overrideWith(
           (ref) =>
               () async => pickedPath,
         ),
         importedRomRegistrarProvider.overrideWith((ref) {
-          return (rom, displayName) async {
-            if (library != null) {
-              return library.registerImportedRom(
-                romPath: rom.romPath,
-                contentHash: rom.contentSha256,
-                displayName: displayName,
-              );
-            }
-            return GameEntry(
-              id: rom.contentSha256,
-              title: 'Alpha',
-              developer: 'Unknown',
-              fileName: displayName,
+          return (rom, displayName) async => libraryRepository.registerImportedRom(
               romPath: rom.romPath,
-              romContentHash: rom.contentSha256,
-              romIdentity: rom.contentSha256,
-              lastPlayed: DateTime.utc(2025, 1, 1),
-              playTimeMinutes: 0,
-              favorite: false,
-              coverAccent: 0xFF8B5CF6,
+              contentHash: rom.contentSha256,
+              displayName: displayName,
             );
-          };
         }),
         emulatorBridgeProvider.overrideWith(
           (ref) async => throw StateError('test bridge unavailable'),
@@ -212,7 +197,7 @@ Future<void> _openImports(
     ),
   );
   await tester.pumpAndSettle();
-  await tester.tap(find.byType(NavigationDestination).at(2));
+  await tester.tap(find.byIcon(Icons.upload_file_rounded));
   await tester.pumpAndSettle();
 }
 

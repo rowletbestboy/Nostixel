@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nostixel/app/app.dart';
+import 'package:nostixel/app/router.dart';
 import 'package:nostixel/core/models/game_entry.dart';
+import 'package:nostixel/features/emulator/emulator_launch_request.dart';
 import 'package:nostixel/features/emulator/emulator_page.dart';
 
 void main() {
-  testWidgets('a library game opens the immersive player for its ROM', (
+  testWidgets('library game opens player outside the app shell', (
     tester,
   ) async {
     const romPath = '/games/alpha.gba';
@@ -51,6 +53,38 @@ void main() {
     expect(player.romPath, romPath);
     expect(player.gameTitle, 'Alpha');
     expect(player.immersive, isTrue);
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+  });
+
+  testWidgets('player route rejects a missing or mismatched launch request', (
+    tester,
+  ) async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const NostixelApp(),
+      ),
+    );
+
+    final router = container.read(routerProvider);
+    router.go('/player?romIdentity=expected');
+    await tester.pumpAndSettle();
+    expect(find.text('Unable to open this game.'), findsOneWidget);
+    expect(find.byType(EmulatorPage), findsNothing);
+    expect(find.byType(NavigationBar), findsNothing);
+
+    router.go(
+      '/player?romIdentity=expected',
+      extra: const EmulatorLaunchRequest(
+        romPath: '/games/alpha.gba',
+        romIdentity: 'different',
+        title: 'Alpha',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Unable to open this game.'), findsOneWidget);
+    expect(find.byType(EmulatorPage), findsNothing);
   });
 }

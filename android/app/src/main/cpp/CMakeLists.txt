@@ -53,3 +53,13 @@ target_link_libraries(nostixel_ffi PRIVATE mgba)
 target_compile_definitions(nostixel_ffi PRIVATE M_CORE_GBA ENABLE_VFS ENABLE_DIRECTORIES)
 
 target_compile_features(nostixel_ffi PUBLIC cxx_std_17)
+
+option(BUILD_NOSTIXEL_CHEAT_TESTS "Build Nostixel native regression tests" OFF)
+if(BUILD_NOSTIXEL_CHEAT_TESTS)
+    add_executable(nostixel_cheat_cleanup_test EXCLUDE_FROM_ALL
+        tests/cheat_cleanup_test.cpp
+    )
+    target_include_directories(nostixel_cheat_cleanup_test PRIVATE include)
+    target_link_libraries(nostixel_cheat_cleanup_test PRIVATE mgba)
+    target_compile_features(nostixel_cheat_cleanup_test PRIVATE cxx_std_17)
+endif()

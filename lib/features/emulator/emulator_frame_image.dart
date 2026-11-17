@@ -3,12 +3,15 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../../core/models/app_settings.dart';
+
 class EmulatorFrameImage extends StatefulWidget {
   const EmulatorFrameImage({
     required this.pixels,
     required this.width,
     required this.height,
-    this.showScanlines = true,
+    this.showScanlines = false,
+    this.pixelFilterMode = PixelFilterMode.sharp,
     this.onDecodeDuration,
     super.key,
   });
@@ -17,6 +20,7 @@ class EmulatorFrameImage extends StatefulWidget {
   final int width;
   final int height;
   final bool showScanlines;
+  final PixelFilterMode pixelFilterMode;
   final ValueChanged<Duration>? onDecodeDuration;
 
   @override
@@ -117,7 +121,9 @@ class _EmulatorFrameImageState extends State<EmulatorFrameImage> {
             RawImage(
               image: _image,
               fit: BoxFit.fill,
-              filterQuality: FilterQuality.none,
+              filterQuality: widget.pixelFilterMode == PixelFilterMode.sharp
+                  ? FilterQuality.none
+                  : FilterQuality.medium,
             ),
           if (widget.showScanlines)
             const CustomPaint(painter: _ScanlinePainter()),

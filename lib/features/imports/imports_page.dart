@@ -7,7 +7,6 @@ import '../../app/app.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_typography.dart';
 import '../../core/services/rom_import_service.dart';
-import '../emulator/emulator_launch_request.dart';
 
 class ImportsPage extends ConsumerStatefulWidget {
   const ImportsPage({super.key});
@@ -110,13 +109,10 @@ class _ImportsPageState extends ConsumerState<ImportsPage> {
       }
       ref.invalidate(libraryProvider);
       if (mounted) {
-        context.go(
-          '/emulator',
-          extra: EmulatorLaunchRequest(
-            romPath: romPath,
-            romIdentity: romIdentity,
-            title: game.title,
-          ),
+        final messenger = ScaffoldMessenger.of(context);
+        context.go('/library');
+        messenger.showSnackBar(
+          SnackBar(content: Text('${game.title} added to Library.')),
         );
       }
     } on RomImportException catch (error) {

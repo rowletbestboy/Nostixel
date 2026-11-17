@@ -1,12 +1,17 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../core/models/app_settings.dart';
 import '../core/models/game_entry.dart';
 import '../core/services/emulator_bridge.dart';
+import '../core/services/emulator_player_storage.dart';
+import '../core/services/emulator_session.dart';
 import '../core/services/rom_import_service.dart';
 import '../core/services/storage_service.dart';
+import '../features/emulator/emulator_audio_service.dart';
+import '../features/emulator/player_system_ui.dart';
 import 'router.dart';
 import 'theme/app_theme.dart';
 
@@ -24,9 +29,34 @@ final settingsProvider = FutureProvider<AppSettings>((ref) async {
   return storage.loadSettings();
 });
 
+final appVersionProvider = FutureProvider<String>((ref) async {
+  return (await PackageInfo.fromPlatform()).version;
+});
+
 final emulatorBridgeProvider = FutureProvider<EmulatorBridge>((ref) async {
   return EmulatorBridge.load();
 });
+
+final emulatorSessionFactoryProvider = FutureProvider<EmulatorSessionFactory>((
+  ref,
+) async {
+  final bridge = await ref.watch(emulatorBridgeProvider.future);
+  return FfiEmulatorSessionFactory(bridge);
+});
+
+final emulatorPlayerStorageProvider = FutureProvider<EmulatorPlayerStorage>((
+  ref,
+) async {
+  return ref.watch(storageServiceProvider.future);
+});
+
+final pcmOutputAdapterProvider = Provider<PcmOutputAdapter>(
+  (ref) => FlutterPcmOutputAdapter(),
+);
+
+final playerSystemUiProvider = Provider<PlayerSystemUi>(
+  (ref) => SystemPlayerSystemUi(),
+);
 
 final romImportServiceProvider = Provider<RomImportService>(
   (ref) => RomImportService(),
