@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Nostixel's privacy policy explains local app data, file access, data sharing, retention, deletion, and privacy contact information.">
+  <meta name="theme-color" content="#11101a">
+  <title>Nostixel Privacy Policy</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #11101a;
+      --surface: #191725;
+      --surface-raised: #211e30;
+      --line: #39344d;
+      --text: #f1eff8;
+      --muted: #c0bbd0;
+      --violet: #b3a1ff;
+      --teal: #76dfd0;
+      --gold: #f0c874;
+      --content-width: 72rem;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 1.5rem; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 12% 0%, rgb(108 82 176 / 17%), transparent 35rem),
+        radial-gradient(ellipse at 92% 12%, rgb(50 153 145 / 10%), transparent 30rem),
+        var(--bg);
+      color: var(--text);
+      font-size: 1rem;
+      line-height: 1.72;
+    }
+
+    a { color: var(--teal); text-underline-offset: 0.2em; }
+    a:hover { color: #a2f5e9; }
+    a:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; border-radius: 2px; }
+    .skip-link {
+      position: absolute; z-index: 5; top: 0.75rem; left: 0.75rem;
+      transform: translateY(-180%); padding: 0.65rem 0.9rem;
+      background: var(--gold); color: #211b0e; border-radius: 0.4rem; font-weight: 700;
+    }
+    .skip-link:focus { transform: translateY(0); }
+
+    .shell { width: min(var(--content-width), calc(100% - 3rem)); margin-inline: auto; }
+    .masthead { padding: clamp(3.5rem, 9vw, 7rem) 0 2.75rem; }
+    .identity { display: flex; align-items: center; gap: 1rem; }
+    .mark {
+      display: grid; width: 3.2rem; aspect-ratio: 1; place-items: center;
+      border: 1px solid rgb(179 161 255 / 55%); border-radius: 1rem;
+      background: linear-gradient(145deg, rgb(179 161 255 / 20%), rgb(118 223 208 / 8%));
+      box-shadow: 0 0 2.4rem rgb(146 114 230 / 15%);
+    }
+    .mark svg { width: 1.7rem; height: 1.7rem; }
+    .wordmark { margin: 0; color: var(--muted); font-size: 0.9rem; font-weight: 650; letter-spacing: 0.08em; }
+    h1 {
+      max-width: 14ch; margin: 2rem 0 0.85rem; font-size: clamp(2.5rem, 7vw, 4.9rem);
+      line-height: 1.03; letter-spacing: -0.055em; font-weight: 730;
+    }
+    h1 span { color: var(--violet); }
+    .lede { max-width: 58ch; margin: 0; color: var(--muted); font-size: clamp(1.05rem, 2vw, 1.2rem); }
+    .effective {
+      display: inline-flex; align-items: center; gap: 0.55rem; margin-top: 1.5rem;
+      color: var(--gold); font-size: 0.9rem; font-weight: 600;
+    }
+    .effective::before { content: ""; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: currentColor; }
+
+    .layout { display: grid; grid-template-columns: minmax(12rem, 17rem) minmax(0, 1fr); gap: clamp(2rem, 5vw, 5.5rem); align-items: start; padding-bottom: 5rem; }
+    .contents {
+      position: sticky; top: 1.5rem; padding: 1.25rem 1.1rem;
+      background: rgb(25 23 37 / 82%); border: 1px solid var(--line); border-radius: 0.8rem;
+    }
+    .contents h2 { margin: 0 0 0.75rem; color: var(--gold); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; }
+    .contents ul { display: grid; gap: 0.2rem; margin: 0; padding: 0; list-style: none; }
+    .contents a { display: block; padding: 0.36rem 0.45rem; border-radius: 0.35rem; color: var(--muted); font-size: 0.9rem; line-height: 1.4; text-decoration: none; }
+    .contents a:hover { background: var(--surface-raised); color: var(--text); }
+    main { min-width: 0; }
+    .policy-section { padding: 0 0 2.25rem; margin: 0 0 2.25rem; border-bottom: 1px solid var(--line); scroll-margin-top: 1.25rem; }
+    .policy-section:last-child { margin-bottom: 0; border-bottom: 0; }
+    h2.section-title { margin: 0 0 1rem; color: var(--text); font-size: clamp(1.45rem, 3vw, 1.85rem); line-height: 1.2; letter-spacing: -0.025em; }
+    p { margin: 0 0 1rem; max-width: 76ch; }
+    p:last-child { margin-bottom: 0; }
+    ul { max-width: 76ch; margin: 0 0 1.15rem; padding-left: 1.35rem; }
+    li { padding-left: 0.25rem; margin: 0.42rem 0; }
+    li::marker { color: var(--violet); }
+    strong { color: #fff; font-weight: 680; }
+    .contact-link { overflow-wrap: anywhere; }
+    footer { padding: 1.4rem 0 2.5rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.87rem; }
+    footer p { margin: 0; }
+
+    @media (max-width: 760px) {
+      .shell { width: min(100% - 2rem, 44rem); }
+      .masthead { padding-top: 3rem; }
+      .layout { grid-template-columns: 1fr; gap: 1.5rem; }
+      .contents { position: static; padding: 1rem; }
+      .contents ul { grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 0.15rem 0.4rem; }
+    }
+    @media (max-width: 420px) {
+      .shell { width: calc(100% - 1.5rem); }
+      .contents ul { grid-template-columns: 1fr 1fr; }
+      body { font-size: 0.97rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#policy">Skip to privacy policy</a>
+  <header class="masthead shell">
+    <div class="identity" aria-label="Nostixel">
+      <div class="mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M7 7h7v7H7zM18 7h7v7h-7zM7 18h7v7H7z" fill="#B3A1FF"/>
+          <path d="M18 18h7v7h-7z" fill="#76DFD0"/>
+          <path d="M14 10.5h4M10.5 14v4M21.5 14v4" stroke="#F0C874" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <p class="wordmark">NOSTIXEL</p>
+    </div>
+    <h1><span>Privacy</span> policy</h1>
+    <p class="lede">Nostixel is a free Android Game Boy Advance emulator. This policy explains how the app handles information on your device.</p>
+    <p class="effective"><span>Effective date:</span> <time datetime="2026-11-21">November 21, 2026</time></p>
+  </header>
+
+  <div class="layout shell">
+    <nav class="contents" aria-label="Privacy policy sections">
+      <h2>On this page</h2>
+      <ul>
+        <li><a href="#data-stored-locally">Data stored locally</a></li>
+        <li><a href="#app-permissions-and-file-access">App permissions and file access</a></li>
+        <li><a href="#accounts">Accounts</a></li>
+        <li><a href="#analytics-advertising-and-crash-reporting">Analytics, advertising, and crash reporting</a></li>
+        <li><a href="#third-party-services">Third-party services</a></li>
+        <li><a href="#data-sharing">Data sharing</a></li>
+        <li><a href="#data-security">Data security</a></li>
+        <li><a href="#data-retention-and-deletion">Data retention and deletion</a></li>
+        <li><a href="#childrens-privacy">Children's privacy</a></li>
+        <li><a href="#changes-to-this-policy">Changes to this policy</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+    </nav>
+
+    <main id="policy">
+      <section class="policy-section" id="data-stored-locally" aria-labelledby="heading-data-stored-locally">
+        <h2 class="section-title" id="heading-data-stored-locally">Data stored locally</h2>
+        <p>Nostixel stores information locally on the Android device:</p>
+        <ul>
+          <li><strong>Imported ROM files:</strong> When a user selects a GBA file or a ZIP archive containing GBA files, Nostixel copies or extracts the selected GBA file into app-private storage. The app also stores archive-index information for ZIP imports.</li>
+          <li><strong>Game metadata:</strong> Nostixel stores the local game title, filename, ROM path, ROM content hash, ROM identity, favorite status, last-played date, and play-time information.</li>
+          <li><strong>Playback history:</strong> Nostixel stores the last-played date and play-time information associated with local games.</li>
+          <li><strong>Cartridge saves:</strong> Nostixel stores emulator cartridge-save files locally in app-private application-support storage.</li>
+          <li><strong>Save states:</strong> Nostixel stores manually created emulator save states locally in an app-private SQLite database.</li>
+          <li><strong>Resume states:</strong> If auto-save or resume behavior is enabled, Nostixel stores an emulator resume state locally in the app-private SQLite database.</li>
+          <li><strong>Cheats:</strong> Nostixel stores cheat names, cheat codes, and enabled status locally in the app-private SQLite database.</li>
+          <li><strong>Settings:</strong> Nostixel stores preferences such as display, audio, control, vibration, performance, fast-forward, auto-save, auto-load, and cheat settings in local Android SharedPreferences.</li>
+        </ul>
+        <p>This data is used by Nostixel only to provide its library, emulator, save, resume, and settings features. Nostixel does not require an account for these features.</p>
+      </section>
+
+      <section class="policy-section" id="app-permissions-and-file-access" aria-labelledby="heading-app-permissions-and-file-access">
+        <h2 class="section-title" id="heading-app-permissions-and-file-access">App permissions and file access</h2>
+        <p>Nostixel uses Android file-selection functionality to let the user choose GBA or ZIP files. The app does not receive Android storage-permission access merely because it offers file selection; access depends on the Android document provider or file picker selected by the user.</p>
+        <p>After selection, Nostixel copies or extracts the imported game into app-private storage. Nostixel's local database stores metadata needed to associate the game with its stored ROM and save data.</p>
+        <p>The user should also review the privacy policy of any external document provider, cloud drive, or file-management app used to select a file. A cloud-backed provider may process or upload the selected file under that provider's own rules. That provider behavior is not controlled by Nostixel.</p>
+      </section>
+
+      <section class="policy-section" id="accounts" aria-labelledby="heading-accounts">
+        <h2 class="section-title" id="heading-accounts">Accounts</h2>
+        <p>Nostixel does not currently implement account creation, login, authentication, or account synchronization.</p>
+      </section>
+
+      <section class="policy-section" id="analytics-advertising-and-crash-reporting" aria-labelledby="heading-analytics-advertising-and-crash-reporting">
+        <h2 class="section-title" id="heading-analytics-advertising-and-crash-reporting">Analytics, advertising, and crash reporting</h2>
+        <p>The inspected release implementation does not include analytics SDKs, advertising SDKs, crash-reporting services, or a Nostixel-operated application server. The release manifest does not declare the Android Internet permission.</p>
+        <p>Based on the inspected implementation and release manifest, Nostixel does not intentionally transmit app usage, gameplay, crash, diagnostic data, imported ROM files, cartridge saves, save states, resume states, cheat data, settings, or game metadata to Nostixel or a Nostixel-operated service. Packet-level network monitoring was not performed.</p>
+      </section>
+
+      <section class="policy-section" id="third-party-services" aria-labelledby="heading-third-party-services">
+        <h2 class="section-title" id="heading-third-party-services">Third-party services</h2>
+        <p>Nostixel uses third-party software libraries and the bundled mGBA emulator. These components are used to provide app and emulator functionality. The inspected app configuration does not show a first-party or third-party analytics, advertising, crash-reporting, authentication, or cloud-sync service that transmits user data to an external service.</p>
+        <p>An external Android document provider or file-management app remains outside Nostixel's control, as described above.</p>
+      </section>
+
+      <section class="policy-section" id="data-sharing" aria-labelledby="heading-data-sharing">
+        <h2 class="section-title" id="heading-data-sharing">Data sharing</h2>
+        <p>Nostixel does not intentionally share app data with Nostixel or send it to an external server as part of its own implementation.</p>
+        <p>When a user selects a file through an external Android document provider or file-management app, that provider may process or upload the selected file under its own privacy practices. Any such handling is controlled by the provider, not Nostixel. Clearing Nostixel's storage or uninstalling Nostixel does not delete those provider-side copies or independently stored files.</p>
+      </section>
+
+      <section class="policy-section" id="data-security" aria-labelledby="heading-data-security">
+        <h2 class="section-title" id="heading-data-security">Data security</h2>
+        <p>Nostixel stores data in Android app-private storage and app databases. The app source does not implement encryption of the locally stored ROM, save, or settings data, and this policy does not claim such encryption.</p>
+      </section>
+
+      <section class="policy-section" id="data-retention-and-deletion" aria-labelledby="heading-data-retention-and-deletion">
+        <h2 class="section-title" id="heading-data-retention-and-deletion">Data retention and deletion</h2>
+        <p>Nostixel retains locally stored data until the user clears Nostixel's stored data in Android settings or uninstalls the app. The app currently has no individual ROM removal or delete-all control.</p>
+        <p>Nostixel does not implement a server-side retention process because it does not operate an account or data collection service.</p>
+        <p>Nostixel's Android manifest disables Android backup, and the app's backup and data-extraction rules exclude app files, databases, SharedPreferences, and external storage domains. These are app-side protections, not guarantees against every Android implementation, third-party backup application, document provider, or external copy.</p>
+        <p>The app does not currently provide an in-app "delete all Nostixel data" control or an in-app ROM removal control. Users can clear all Nostixel app data through Android app settings or uninstall the app, subject to the limitations described above. Clearing Nostixel's storage does not delete files in Android Downloads or files controlled by external document providers or other apps.</p>
+      </section>
+
+      <section class="policy-section" id="childrens-privacy" aria-labelledby="heading-childrens-privacy">
+        <h2 class="section-title" id="heading-childrens-privacy">Children's privacy</h2>
+        <p>Nostixel is declared for people aged 18 and over in Google Play, where the app is configured to restrict users Google determines to be minors. Nostixel does not ask users for their age and does not independently verify a user's age. The app does not ask for a user's name, contact details, or account information. Information in a file a user chooses to import is processed locally as described above; Nostixel does not operate a service that collects that information.</p>
+      </section>
+
+      <section class="policy-section" id="changes-to-this-policy" aria-labelledby="heading-changes-to-this-policy">
+        <h2 class="section-title" id="heading-changes-to-this-policy">Changes to this policy</h2>
+        <p>This policy may be updated to reflect changes to Nostixel's implementation or publication details. The effective date will be revised when the policy is updated.</p>
+      </section>
+
+      <section class="policy-section" id="contact" aria-labelledby="heading-contact">
+        <h2 class="section-title" id="heading-contact">Contact</h2>
+        <p>Questions about this Privacy Policy may be sent to <a class="contact-link" href="mailto:sergrudolfarago@gmail.com">sergrudolfarago@gmail.com</a>.</p>
+      </section>
+    </main>
+  </div>
+
+  <footer>
+    <div class="shell"><p>Nostixel Privacy Policy · <a href="https://rowletbestboy.github.io/nostixel-privacy/">https://rowletbestboy.github.io/nostixel-privacy/</a></p></div>
+  </footer>
+</body>
+</html>
